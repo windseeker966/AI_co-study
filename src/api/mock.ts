@@ -682,7 +682,7 @@ export async function getProfileReport(range: '7d' | '30d' | 'all'): Promise<Pro
   await wait(200)
   if (!db().profile.enabled) throw new ApiError('E_PROFILE_OFF', '画像未开启，请先开启画像采集', 400)
   const report = { ...db().report }
-  const factor = range === '7d' ? 0.35 : range === '30d' ? 0.8 : 1
+  const factor = range === '7d' ? 0.35 : 1
   report.study_time = Math.round(report.study_time * factor)
   return report
 }
@@ -829,16 +829,17 @@ function grade(
     is_correct: isCorrect,
     right_answer: mistake.right_answer ?? '暂无标准答案',
     explanation: isCorrect
-      ? `作答正确。${QUESTION_EXPLANATION[mistake.question_text] ?? '关键步骤完整，继续保持。'}`
+      ? `作答正确。${explanationFor(mistake.question_text)}`
       : `本题的标准答案是“${mistake.right_answer ?? '暂无'}”。建议回到定义与关键步骤，逐项核对条件。`,
     master_state: mistake.master_state,
     next_review: mistake.next_review,
   }
 }
 
-const QUESTION_EXPLANATION: Record<string, string> = {
-  求f(x)=x^2在x=1处极限: '直接代入 x=1，得 1；函数在该点连续。',
-  判断级数∑1/n是否收敛: '调和级数 p=1，属于发散级数。',
+function explanationFor(question: string): string {
+  if (question.includes('极限')) return '直接代入 x=1，得 1；函数在该点连续。'
+  if (question.includes('级数')) return '调和级数 p=1，属于发散级数。'
+  return '关键步骤完整，继续保持。'
 }
 
 export async function submitAttempt(

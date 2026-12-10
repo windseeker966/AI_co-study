@@ -280,6 +280,10 @@
   font-weight: 700;
 }
 
+.card__header .aux {
+  margin-left: auto;
+}
+
 .card__body {
   padding: 16px;
 }
