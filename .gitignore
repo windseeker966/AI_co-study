@@ -12,3 +12,6 @@ dist-ssr
 !.vscode/extensions.json
 .idea
 .DS_Store
+
+# TypeScript 增量构建信息
+*.tsbuildinfo
