@@ -146,9 +146,7 @@ describe('submitAttempt 判分', () => {
     await expect(settle(submitAttempt('nope', '1', 1))).rejects.toMatchObject({ status: 404 })
   })
 
-  // 已知问题：判分规则里 expected.includes(actual) 会把“标准答案的任意一部分”判为正确，
-  // 例如标准答案“发散”时只答“发”也算对。修复 grade() 后把 it.fails 改为 it。
-  it.fails('只答出标准答案的一部分不应判对（已知问题）', async () => {
+  it('只答出标准答案的一部分不判对', async () => {
     expect((await settle(submitAttempt('wrg_0002', '发', 30))).is_correct).toBe(false)
   })
 })

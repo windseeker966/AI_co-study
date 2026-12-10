@@ -3,7 +3,7 @@ import { createSeedState, db, generateChunks, resetMock, save } from './mockDb'
 import type { DocumentItem } from './types'
 import { NOW, TODAY } from '../test/mockHelpers'
 
-const STORAGE_KEY = 'ai-study-helper-mock-v6'
+const STORAGE_KEY = 'ai-study-helper-mock-v7'
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -148,6 +148,22 @@ describe('generateChunks', () => {
     for (const chunk of generateChunks(doc({ chunk_count: 2 }))) {
       expect(chunk.preview.length).toBeLessThanOrEqual(80)
       expect(chunk.chunk_text.startsWith(chunk.preview)).toBe(true)
+    }
+  })
+})
+
+describe('种子会话与消息一致', () => {
+  it('每个会话的消息数、起止时间与实际消息一致，且没有空会话', () => {
+    const { sessions, messages } = createSeedState()
+    for (const session of sessions) {
+      const own = messages
+        .filter((message) => message.session_id === session.session_id)
+        .map((message) => message.created_at)
+        .sort()
+      expect(own.length).toBeGreaterThan(0)
+      expect(session.message_count).toBe(own.length)
+      expect(session.start_time).toBe(own[0])
+      expect(session.last_message_at).toBe(own[own.length - 1])
     }
   })
 })

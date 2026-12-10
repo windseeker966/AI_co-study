@@ -119,12 +119,31 @@ describe('updateAgent', () => {
     expect(db().currentAgentId).toBe('agt_patient')
   })
 
-  // 已知问题：回退逻辑只找“第一个内置智能体”，没有排除被停用的自己，
-  // 所以停用当前的 agt_patient 后，当前智能体仍然是已停用的 agt_patient。
-  // 修复 updateAgent 后这条用例会失败，届时把 it.fails 改为 it 即可。
-  it.fails('停用当前的内置智能体后，应切换到另一个可用的智能体（已知问题）', async () => {
+  it('停用当前的内置智能体后，切换到另一个启用中的内置智能体', async () => {
     await settle(updateAgent('agt_patient', { enabled: false }))
-    expect(db().currentAgentId).not.toBe('agt_patient')
+    expect(db().currentAgentId).toBe('agt_concise')
+  })
+
+  it('回退时跳过已停用的智能体', async () => {
+    db().agents.find((agent) => agent.agent_id === 'agt_concise')!.enabled = false
+    await settle(updateAgent('agt_patient', { enabled: false }))
+    expect(db().currentAgentId).toBe('agt_exam')
+  })
+
+  it('没有其他启用中的智能体时拒绝停用当前智能体', async () => {
+    db().agents.forEach((agent) => {
+      if (agent.agent_id !== 'agt_patient') agent.enabled = false
+    })
+    await expect(settle(updateAgent('agt_patient', { enabled: false }))).rejects.toMatchObject({
+      code: 'E_CONFLICT',
+      message: '至少需要保留一个启用的智能体',
+    })
+    expect(db().agents.find((agent) => agent.agent_id === 'agt_patient')!.enabled).toBe(true)
+  })
+
+  it('停用非当前智能体不影响当前智能体', async () => {
+    await settle(updateAgent('agt_exam', { enabled: false }))
+    expect(db().currentAgentId).toBe('agt_patient')
   })
 })
 
@@ -138,6 +157,15 @@ describe('deleteAgent', () => {
     await settle(deleteAgent('agt_paper'))
     expect(db().agents.some((agent) => agent.agent_id === 'agt_paper')).toBe(false)
     expect(db().currentAgentId).toBe('agt_patient')
+  })
+
+  it('删除当前智能体且内置智能体都已停用时，回退到启用中的自定义智能体', async () => {
+    db().currentAgentId = 'agt_paper'
+    db().agents.forEach((agent) => {
+      if (agent.built_in) agent.enabled = false
+    })
+    await settle(deleteAgent('agt_paper'))
+    expect(db().currentAgentId).toBe('agt_coach')
   })
 
   it('智能体不存在时报 404', async () => {
