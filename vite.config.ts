@@ -24,6 +24,8 @@ export default defineConfig(({ mode }) => {
       setupFiles: ['./src/test/setup.ts'],
       include: ['src/**/*.{test,spec}.{ts,tsx}'],
       css: false,
+      // 固定时区，避免日期相关用例在不同时区的机器 / CI 上结果不同
+      env: { TZ: 'Asia/Shanghai' },
       coverage: {
         provider: 'v8',
         include: ['src/**/*.{ts,tsx}'],
