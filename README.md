@@ -53,8 +53,8 @@ npm.cmd run dev
 
 默认使用内置 mock 数据，未启动后端也可完整浏览与操作：
 
-- 数据保存在 `localStorage`（键名 `ai-study-helper-mock-v6`），刷新不丢失。
-- 需要重置演示数据时，在浏览器控制台执行 `localStorage.removeItem('ai-study-helper-mock-v6')` 后刷新。
+- 数据保存在 `localStorage`（键名 `ai-study-helper-mock-v7`），刷新不丢失。
+- 需要重置演示数据时，在浏览器控制台执行 `localStorage.removeItem('ai-study-helper-mock-v7')` 后刷新。
 
 接入 FastAPI 后端时，新建 `.env.local`（可复制 `.env.example`）：
 

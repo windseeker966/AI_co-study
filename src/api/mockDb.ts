@@ -14,7 +14,7 @@ import type {
 } from './types'
 import { addDays, dateOnly, localDateTime, todayStr, uid } from '../utils/format'
 
-const STORAGE_KEY = 'ai-study-helper-mock-v6'
+const STORAGE_KEY = 'ai-study-helper-mock-v7'
 
 export interface MockState {
   sessions: Session[]
@@ -691,6 +691,41 @@ function seedSessions(): { sessions: Session[]; messages: Message[] } {
 
   extra('ses_limit', '函数极限的等价无穷小怎么记？', '常用等价无穷小可以按“乘除可换、加减慎换”来记：x→0 时 sin x ~ x，tan x ~ x，1-cos x ~ x²/2，ln(1+x) ~ x。', 1)
   extra('ses_prob', '条件概率和全概率公式怎么区分？', '条件概率是在已知事件发生的条件下求概率；全概率公式是按完备事件组把复杂事件拆分后加权求和。', 3)
+
+  // 识图会话：用户上传题目图片（演示数据没有真实图片文件，界面显示“图片消息”占位），助手给出讲解
+  messages.push(
+    {
+      msg_id: 'msg_la_1',
+      session_id: 'ses_linear',
+      role: 'user',
+      msg_type: 'image',
+      content: '求矩阵 A=[[2,1],[1,2]] 的特征值。',
+      image_file: 'file_seed_linear',
+      agent_id: null,
+      created_at: isoAt(5, 15, 30),
+    },
+    {
+      msg_id: 'msg_la_2',
+      session_id: 'ses_linear',
+      role: 'assistant',
+      msg_type: 'text',
+      content: '由特征方程 |A-λE|=0 得 (2-λ)²-1=0，解得 λ₁=1，λ₂=3。',
+      agent_id: 'agt_patient',
+      created_at: isoAt(5, 15, 42),
+    },
+  )
+
+  // 会话的消息数与起止时间以实际消息为准，避免列表显示的条数与打开后看到的不一致
+  for (const session of sessions) {
+    const own = messages
+      .filter((message) => message.session_id === session.session_id)
+      .sort((a, b) => a.created_at.localeCompare(b.created_at))
+    session.message_count = own.length
+    if (own.length) {
+      session.start_time = own[0].created_at
+      session.last_message_at = own[own.length - 1].created_at
+    }
+  }
 
   return { sessions, messages }
 }
