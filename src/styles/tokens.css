@@ -1,0 +1,44 @@
+:root {
+  /* 表 4-29 界面视觉令牌 */
+  --bg: #f6f8f8;
+  --surface: #ffffff;
+  --text: #192b38;
+  --text-secondary: #5b6b73;
+  --border: #d4ddde;
+  --border-soft: #e4eaea;
+  --primary: #2f6f6b;
+  --primary-hover: #275c58;
+  --primary-active: #204b48;
+  --primary-soft: #eaf1f0;
+  --success: #2f6b4f;
+  --success-soft: #edf3ef;
+  --warning: #8a5a1f;
+  --warning-soft: #f7f1e7;
+  --danger: #a33a32;
+  --danger-soft: #f8eeec;
+  --neutral-soft: #f1f4f4;
+  --nav-active: #ecefef;
+  --focus-ring: rgba(47, 111, 107, 0.35);
+
+  --font-sans: "Microsoft YaHei", "微软雅黑", "PingFang SC", "Hiragino Sans GB",
+    "Source Han Sans SC", system-ui, sans-serif;
+  --font-mono: Consolas, "Courier New", "SFMono-Regular", monospace;
+
+  --fs-body: 14px;
+  --lh-body: 22px;
+  --fs-page-title: 20px;
+  --fs-section: 16px;
+  --fs-aux: 12px;
+
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --radius: 6px;
+
+  --nav-width: 232px;
+  --topbar-height: 56px;
+  --content-max: 1180px;
+
+  --shadow-overlay: 0 12px 32px rgba(25, 43, 56, 0.16);
+  --shadow-dialog: 0 18px 48px rgba(25, 43, 56, 0.2);
+}
