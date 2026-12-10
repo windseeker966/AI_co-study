@@ -14,6 +14,7 @@ import './styles/library.css'
 import './styles/agents.css'
 import './styles/profile.css'
 import './styles/mistakes.css'
+import './styles/plans.css'
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

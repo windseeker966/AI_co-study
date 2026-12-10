@@ -14,7 +14,7 @@ import type {
 } from './types'
 import { addDays, dateOnly, localDateTime, todayStr, uid } from '../utils/format'
 
-const STORAGE_KEY = 'ai-study-helper-mock-v5'
+const STORAGE_KEY = 'ai-study-helper-mock-v6'
 
 export interface MockState {
   sessions: Session[]
@@ -330,14 +330,14 @@ function seedPlans(): { goals: Goal[]; plans: PlanDetail[] } {
   const goals: Goal[] = [
     {
       goal_id: 1,
-      subject: '数学',
+      subject: '考研数学',
       goal_desc: `${addDays(today, 10).slice(5)} 前完成高数强化`,
       target_date: addDays(today, 10),
       priority: 1,
     },
     {
       goal_id: 2,
-      subject: '数学',
+      subject: '期末复习',
       goal_desc: `${addDays(today, 20).slice(5)} 前过完线代`,
       target_date: addDays(today, 20),
       priority: 2,
