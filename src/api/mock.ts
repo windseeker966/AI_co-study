@@ -813,9 +813,11 @@ function grade(
     value.trim().toLowerCase().replace(/\s+/g, '').replace(/[。；;，,]/g, '')
   const expected = normalize(mistake.right_answer ?? '')
   const actual = normalize(stuAnswer)
+  // 判对条件：与标准答案一致，或作答中完整包含标准答案（如“这个级数发散”）。
+  // 不能反过来用“标准答案包含作答”判对，否则只写出答案的一部分（如“发”）也会被判为正确。
   const isCorrect =
     actual.length > 0 &&
-    (actual === expected || (expected.length > 1 && actual.includes(expected)) || expected.includes(actual))
+    (actual === expected || (expected.length > 1 && actual.includes(expected)))
   const interval = [1, 2, 4, 7, 15, 30]
   if (isCorrect) {
     mistake.review_count += 1
