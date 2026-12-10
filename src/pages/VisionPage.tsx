@@ -323,7 +323,7 @@ export function VisionPage() {
             )}
           </div>
           <div className="vision-image__footer">
-            支持 Ctrl+V 粘贴截图；上传后可缩放查看。
+            支持 Ctrl+V / ⌘V 粘贴截图；上传后可缩放查看。
           </div>
           <input
             ref={fileInputRef}

@@ -70,8 +70,17 @@ export function sendMessageStream(
 }
 
 export async function transcribeAudio(file: Blob, durationMs: number) {
+  const extension = file.type.includes('wav')
+    ? 'wav'
+    : file.type.includes('mp4')
+      ? 'mp4'
+      : file.type.includes('ogg')
+        ? 'ogg'
+        : file.type.includes('mpeg')
+          ? 'mp3'
+          : 'webm'
   const form = new FormData()
-  form.append('file', file, 'recording.webm')
+  form.append('file', file, `recording.${extension}`)
   const result = await request<{
     text: string
     confidence: number

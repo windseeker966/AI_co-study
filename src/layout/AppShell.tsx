@@ -204,8 +204,8 @@ function HelpDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
           <dt>页面切换</dt>
           <dd>
             <span className="kbd">Alt</span> + <span className="kbd">1</span> 至{' '}
-            <span className="kbd">7</span> 依次进入对话、识图、知识库、智能体、学情画像、错题本、学习计划；
-            输入框内不响应。
+            <span className="kbd">7</span> 依次进入对话、识图、知识库、智能体、学情画像、错题本、学习计划；macOS 使用
+            Option + 数字；输入框内不响应。
           </dd>
         </div>
         <div>

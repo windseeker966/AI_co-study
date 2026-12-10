@@ -20,9 +20,12 @@
   --nav-active: #ecefef;
   --focus-ring: rgba(47, 111, 107, 0.35);
 
+  /* Windows：微软雅黑；macOS：苹方；Linux：Noto Sans SC */
   --font-sans: "Microsoft YaHei", "微软雅黑", "PingFang SC", "Hiragino Sans GB",
-    "Source Han Sans SC", system-ui, sans-serif;
-  --font-mono: Consolas, "Courier New", "SFMono-Regular", monospace;
+    "Noto Sans SC", "Noto Sans CJK SC", "Source Han Sans SC", system-ui,
+    -apple-system, sans-serif;
+  --font-mono: Consolas, "SFMono-Regular", Menlo, Monaco, "Courier New",
+    "Noto Sans Mono", monospace;
 
   --fs-body: 14px;
   --lh-body: 22px;

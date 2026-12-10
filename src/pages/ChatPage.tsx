@@ -45,6 +45,7 @@ import {
 } from '../components/ui'
 import { usePageMeta } from '../layout/pageMeta'
 import { cx } from '../utils/cx'
+import { blobToWav } from '../utils/audio'
 import { localDateTime, relativeTime } from '../utils/format'
 
 const SAMPLE_QUESTIONS = [
@@ -128,6 +129,7 @@ export function ChatPage() {
   const composingRef = useRef(false)
   const recorderRef = useRef<MediaRecorder | null>(null)
   const recorderChunks = useRef<Blob[]>([])
+  const recorderMime = useRef('audio/webm')
   const recordStartedAt = useRef(0)
   const recordTimer = useRef<number>()
 
@@ -470,6 +472,7 @@ export function ChatPage() {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
       const recorder = new MediaRecorder(stream)
+      recorderMime.current = recorder.mimeType || 'audio/webm'
       recorderChunks.current = []
       recorder.ondataavailable = (event) => {
         if (event.data.size) recorderChunks.current.push(event.data)
@@ -503,8 +506,11 @@ export function ChatPage() {
 
   async function finishRecording() {
     const duration = Date.now() - recordStartedAt.current
-    const blob = new Blob(recorderChunks.current, { type: 'audio/webm' })
-    if (!blob.size) return
+    const raw = new Blob(recorderChunks.current, { type: recorderMime.current })
+    if (!raw.size) return
+    /* 不同系统/浏览器的录音编码不同（WebM、MP4 等），统一转成 WAV 再上传 */
+    const wav = await blobToWav(raw).catch(() => null)
+    const blob = wav ?? raw
     setTranscribing(true)
     try {
       const result = await transcribeAudio(blob, duration)

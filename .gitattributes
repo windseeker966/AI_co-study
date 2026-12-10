@@ -1,0 +1,12 @@
+# 统一换行与编码，Windows / macOS / Linux 协作不产生整文件差异
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+*.docx binary
