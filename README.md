@@ -42,6 +42,7 @@ npm.cmd run dev
 
 - **依赖**：`package-lock.json` 已包含 `win32 / darwin / linux` 各平台的可选二进制（esbuild、rollup）。npm 会按当前系统自动选择，不需要手动改锁文件。
 - **不要复制 `node_modules`**：从 Windows 把目录拷到 macOS 后必须在 Mac 上重新执行 `npm ci`，因为原生二进制按平台安装。
+- **重新安装前先停服务**：执行 `npm ci` 前先停止 `npm run dev`。Windows 下运行中的 `esbuild.exe` 被占用时，npm 会报“文件已被使用”；关闭开发服务器后重试即可。
 - **换行与编码**：`.gitattributes` 统一为 UTF-8 + LF；`.editorconfig` 统一缩进和行尾，避免 Windows/Mac 提交产生整文件差异。
 - **字体回退**：Windows 使用微软雅黑，macOS 使用苹方，Linux 使用 Noto Sans SC；等宽字体在 macOS 回退到 SF Mono / Menlo。
 - **录音格式**：Chrome/Edge 录制 WebM，Safari 录制 MP4；前端统一解码并转换为 16 位 PCM WAV 后上传，兼容后端约定的 wav/mp3。
