@@ -14,7 +14,7 @@ import type {
 } from './types'
 import { addDays, dateOnly, localDateTime, todayStr, uid } from '../utils/format'
 
-const STORAGE_KEY = 'ai-study-helper-mock-v3'
+const STORAGE_KEY = 'ai-study-helper-mock-v4'
 
 export interface MockState {
   sessions: Session[]
@@ -199,6 +199,16 @@ function seedDocuments(): DocumentItem[] {
       chunk_count: 302,
       fail_reason: null,
       uploaded_at: isoAt(6, 14, 22),
+    },
+    {
+      doc_id: 'doc_co',
+      doc_name: '计算机组成原理.pdf',
+      file_type: 'pdf',
+      file_size: Math.round(15.2 * 1024 * 1024),
+      doc_state: 'indexed',
+      chunk_count: 87,
+      fail_reason: null,
+      uploaded_at: isoAt(7, 11, 5),
     },
   ]
 }
