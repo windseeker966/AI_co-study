@@ -1,0 +1,227 @@
+/* ================= A7 错题本 ================= */
+.filter-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 12px;
+}
+
+.filter-search {
+  width: 220px;
+}
+
+.checkbox-row,
+.radio-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.checkbox-row input,
+.radio-row input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 12px 10px;
+}
+
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 12px;
+  background: var(--neutral-soft);
+  font-size: var(--fs-aux);
+  color: var(--text-secondary);
+}
+
+.filter-chip:hover {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.mistakes-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 16px;
+  align-items: start;
+}
+
+.mistakes-layout--no-detail {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.mistakes-table-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 540px;
+  overflow: hidden;
+}
+
+.mistakes-table-wrap {
+  overflow-x: auto;
+}
+
+.mistakes-table th,
+.mistakes-table td {
+  white-space: nowrap;
+}
+
+.mistakes-table td {
+  height: 52px;
+}
+
+.mistakes-table .mistake-question {
+  font-weight: 600;
+  padding-right: 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mistakes-table-footer {
+  margin-top: auto;
+  padding: 0 12px 12px;
+}
+
+.redo-panel {
+  position: sticky;
+  top: 0;
+  max-height: calc(100vh - var(--topbar-height) - 48px);
+}
+
+.redo-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.redo-question {
+  font-size: var(--fs-section);
+  font-weight: 700;
+  line-height: 24px;
+}
+
+.redo-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.redo-submit-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.redo-duration {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--fs-aux);
+  color: var(--text-secondary);
+}
+
+.redo-duration__input {
+  width: 96px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: #fafbfb;
+  font-size: 13px;
+  text-align: center;
+  color: var(--text);
+}
+
+.grade-result {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.grade-result__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.grade-result__title {
+  font-size: var(--fs-section);
+  font-weight: 700;
+}
+
+.grade-row {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 8px;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.grade-row__label {
+  color: var(--text-secondary);
+}
+
+.grade-row__value {
+  color: var(--text);
+}
+
+.redo-hint {
+  margin-top: 2px;
+}
+
+.redo-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-soft);
+}
+
+.radio-group {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 1200px) {
+  .mistakes-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .redo-panel {
+    position: fixed;
+    top: calc(var(--topbar-height) + 16px);
+    right: 16px;
+    bottom: 16px;
+    width: 380px;
+    max-width: calc(100vw - var(--nav-width) - 48px);
+    max-height: none;
+    z-index: 40;
+    box-shadow: var(--shadow-overlay);
+  }
+
+  .filter-search {
+    width: 180px;
+  }
+}

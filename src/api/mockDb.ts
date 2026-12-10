@@ -14,7 +14,7 @@ import type {
 } from './types'
 import { addDays, dateOnly, localDateTime, todayStr, uid } from '../utils/format'
 
-const STORAGE_KEY = 'ai-study-helper-mock-v4'
+const STORAGE_KEY = 'ai-study-helper-mock-v5'
 
 export interface MockState {
   sessions: Session[]
@@ -306,7 +306,15 @@ function seedMistakes(): Mistake[] {
       kp_names: [pattern.kp],
       err_reason: ['概念不清', '计算失误', '审题错误', '其他'][index % 4],
       difficulty: pattern.difficulty,
-      master_state: mastered ? 'mastered' : index % 3 === 0 ? 'vague' : 'unmastered',
+      master_state: mastered
+        ? 'mastered'
+        : index < 8
+          ? index % 3 === 1
+            ? 'vague'
+            : 'unmastered'
+          : index % 3 === 0
+            ? 'vague'
+            : 'unmastered',
       review_count: mastered ? 3 : index % 4,
       next_review: reviewDate,
       source_msg_id: null,
