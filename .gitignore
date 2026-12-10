@@ -15,3 +15,5 @@ dist-ssr
 
 # TypeScript 增量构建信息
 *.tsbuildinfo
+
+coverage
