@@ -13,6 +13,7 @@ import {
   createSession,
   deleteSession,
   errorMessage,
+  fileUrl,
   isAbortError,
   listAgents,
   listDocuments,
@@ -41,7 +42,6 @@ import {
   InlineError,
   Input,
   SkeletonLines,
-  Switch,
 } from '../components/ui'
 import { usePageMeta } from '../layout/pageMeta'
 import { cx } from '../utils/cx'
@@ -90,6 +90,7 @@ export function ChatPage() {
 
   const [draft, setDraft] = useState('')
   const [composerError, setComposerError] = useState<string | null>(null)
+  const [announcement, setAnnouncement] = useState('')
   const [stream, setStream] = useState<StreamState | null>(null)
   const [recording, setRecording] = useState<{ seconds: number } | null>(null)
   const [transcribing, setTranscribing] = useState(false)
@@ -242,6 +243,13 @@ export function ChatPage() {
   useEffect(() => {
     if (activeId) DRAFT_CACHE.set(activeId, draft)
   }, [activeId, draft])
+
+  /* 播报内容短暂保留，便于下一次生成再次触发 aria-live */
+  useEffect(() => {
+    if (!announcement) return
+    const timer = window.setTimeout(() => setAnnouncement(''), 1500)
+    return () => window.clearTimeout(timer)
+  }, [announcement])
 
   /* 输入框自适应高度 */
   useEffect(() => {
@@ -404,6 +412,7 @@ export function ChatPage() {
       if (doneReceived) {
         await reloadMessages(session.session_id)
         await loadSessions()
+        setAnnouncement('回答已生成')
         setStream(null)
       } else {
         /* 停止或连接中断：以历史接口确认是否已提交 */
@@ -420,12 +429,14 @@ export function ChatPage() {
           setAttachment(sentAttachment)
           setVoice(sentVoice)
           setComposerError('已停止生成，问题已放回输入框')
+          setAnnouncement('已停止生成')
         }
       }
     } catch (error) {
       setStream(null)
       if (isAbortError(error)) {
         await reloadMessages(session.session_id).catch(() => undefined)
+        setAnnouncement('已停止生成')
         setDraft(sentDraft)
         setAttachment(sentAttachment)
         setVoice(sentVoice)
@@ -439,6 +450,7 @@ export function ChatPage() {
             ? '模型服务暂时不可用，本轮未生成回答，可重试'
             : '本轮未生成回答，可重试',
         )
+        setAnnouncement('回答生成失败')
         await reloadMessages(session.session_id).catch(() => undefined)
       }
     } finally {
@@ -727,13 +739,10 @@ export function ChatPage() {
           )}
         </div>
 
-        <div
-          className="msg-list"
-          ref={listRef}
-          onScroll={handleScroll}
-          aria-live="polite"
-          aria-label="消息记录"
-        >
+        <div className="visually-hidden" aria-live="polite">
+          {announcement}
+        </div>
+        <div className="msg-list" ref={listRef} onScroll={handleScroll} aria-label="消息记录">
           {loadingMore && (
             <div className="msg-list__loading aux" role="status">
               正在加载更早消息…
@@ -928,21 +937,24 @@ export function ChatPage() {
                 onChange={handleImageSelected}
                 aria-label="选择题目图片"
               />
-              <label className="composer__tool composer__tool--switch">
-                <Switch
-                  checked={retrieval}
-                  onChange={(next) => {
-                    setRetrieval(next)
-                    if (activeId) {
-                      window.localStorage.setItem(`retrieval:${activeId}`, next ? '1' : '0')
-                    }
-                  }}
-                  label="检索知识库"
-                />
+              <button
+                type="button"
+                className="composer__tool"
+                aria-pressed={retrieval}
+                title={retrieval ? '关闭知识库检索' : '开启知识库检索'}
+                onClick={() => {
+                  const next = !retrieval
+                  setRetrieval(next)
+                  if (activeId) {
+                    window.localStorage.setItem(`retrieval:${activeId}`, next ? '1' : '0')
+                  }
+                }}
+                disabled={Boolean(stream)}
+              >
                 检索：{retrieval ? '开' : '关'}
-              </label>
-              <label className="composer__tool composer__tool--agent">
-                智能体：
+              </button>
+              <label className="composer__tool composer__tool--agent" title="选择智能体">
+                <Icon name="bot" size={16} />
                 <select
                   value={agentId}
                   onChange={(event) => setAgentId(event.target.value)}
@@ -1183,12 +1195,19 @@ function MessageBubble({
     return (
       <div className="msg msg--user">
         <div className="msg__role">我</div>
-        {message.image_file && (
-          <div className="msg__image">
-            <Icon name="image" size={16} />
-            图片消息
-          </div>
-        )}
+        {message.image_file &&
+          (fileUrl(message.image_file) ? (
+            <img
+              className="msg__image-preview"
+              src={fileUrl(message.image_file)}
+              alt="题目图片"
+            />
+          ) : (
+            <div className="msg__image">
+              <Icon name="image" size={16} />
+              图片消息
+            </div>
+          ))}
         {message.content && <div className="msg__bubble">{message.content}</div>}
       </div>
     )

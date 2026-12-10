@@ -244,6 +244,13 @@
   font-size: 13px;
 }
 
+.msg__image-preview {
+  max-width: 260px;
+  max-height: 220px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
 .msg__image {
   display: inline-flex;
   align-items: center;
@@ -402,7 +409,7 @@
 .composer__toolbar {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 2px;
   flex-wrap: wrap;
 }
 
@@ -411,7 +418,7 @@
   align-items: center;
   gap: 5px;
   height: 26px;
-  padding: 0 6px;
+  padding: 0 5px;
   border-radius: 4px;
   font-size: var(--fs-aux);
   color: var(--text-secondary);
@@ -442,7 +449,7 @@
 }
 
 .composer__tool--agent select {
-  max-width: 132px;
+  max-width: 100px;
   border: 0;
   outline: none;
   background: transparent;
