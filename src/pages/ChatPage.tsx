@@ -210,7 +210,6 @@ export function ChatPage() {
     setMessagesError(null)
     setCitationView(null)
     setComposerError(null)
-    setStream(null)
     stickRef.current = true
     const stored = window.localStorage.getItem(`retrieval:${activeId}`)
     setRetrieval(stored === null ? true : stored === '1')

@@ -199,17 +199,21 @@ export function VisionPage() {
     if (savedSession) setSavedSession(null)
   }
 
-  function updateFormula(index: number, latex: string) {
-    setFormulas((previous) =>
-      previous.map((formula, formulaIndex) =>
-        formulaIndex === index ? { ...formula, latex } : formula,
-      ),
-    )
+  function mutateFormulas(updater: (previous: Formula[]) => Formula[]) {
+    setFormulas(updater)
     if (explanation) {
       setExplanation('')
       setCitations([])
     }
     if (savedSession) setSavedSession(null)
+  }
+
+  function updateFormula(index: number, latex: string) {
+    mutateFormulas((previous) =>
+      previous.map((formula, formulaIndex) =>
+        formulaIndex === index ? { ...formula, latex } : formula,
+      ),
+    )
   }
 
   const currentStep = explanation || savedSession ? 4 : recognized ? 3 : image ? 2 : 1
@@ -386,7 +390,7 @@ export function VisionPage() {
                     <button
                       type="button"
                       className="text-button"
-                      onClick={() => setFormulas((previous) => [...previous, { latex: '', confidence: 0 }])}
+                      onClick={() => mutateFormulas((previous) => [...previous, { latex: '', confidence: 0 }])}
                     >
                       <Icon name="plus" size={14} />
                       添加公式
@@ -412,7 +416,7 @@ export function VisionPage() {
                             type="button"
                             className="icon-button"
                             aria-label={`删除公式 ${index + 1}`}
-                            onClick={() => setFormulas((previous) => previous.filter((_, i) => i !== index))}
+                            onClick={() => mutateFormulas((previous) => previous.filter((_, i) => i !== index))}
                           >
                             <Icon name="close" size={13} />
                           </button>

@@ -491,6 +491,14 @@
   white-space: nowrap;
 }
 
+.chat-citations {
+  display: none;
+}
+
+.chat-citations.is-open {
+  display: flex;
+}
+
 .chat-citations__body {
   flex: 1;
   min-height: 0;
