@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Icon, type IconName } from '../components/Icon'
-import { Dialog } from '../components/Dialog'
+import { ConfirmDialog, Dialog } from '../components/Dialog'
 import { Button } from '../components/ui'
 import { PageMetaProvider, usePageMeta, type PageMeta } from './pageMeta'
+import { UnsavedProvider, useUnsavedCheck } from './unsaved'
 import { currentModelStatus } from '../api'
 
 interface NavEntry {
@@ -31,14 +32,25 @@ const MODEL_LABEL = {
 } as const
 
 export function AppShell() {
+  return (
+    <UnsavedProvider>
+      <Shell />
+    </UnsavedProvider>
+  )
+}
+
+function Shell() {
   const location = useLocation()
   const navigate = useNavigate()
+  const unsaved = useUnsavedCheck()
   const entry = NAV.find((item) => location.pathname.startsWith(item.path))
   const [meta, setMeta] = useState<PageMeta>({
     title: entry?.title ?? 'AI 智能学习助手',
     context: entry?.context,
   })
   const [helpOpen, setHelpOpen] = useState(false)
+  const [leaveOpen, setLeaveOpen] = useState(false)
+  const [pendingPath, setPendingPath] = useState('/chat')
   const modelStatus = currentModelStatus()
 
   useEffect(() => {
@@ -59,12 +71,17 @@ export function AppShell() {
       const item = NAV[Number(match[1]) - 1]
       if (item) {
         event.preventDefault()
+        if (!unsaved.canLeave()) {
+          setPendingPath(item.path)
+          setLeaveOpen(true)
+          return
+        }
         navigate(item.path)
       }
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [navigate])
+  }, [navigate, unsaved])
 
   const flush = location.pathname.startsWith('/chat')
 
@@ -91,6 +108,12 @@ export function AppShell() {
                 key={item.path}
                 to={item.path}
                 className={({ isActive }) => `nav-item${isActive ? ' nav-item--active' : ''}`}
+                onClick={(event) => {
+                  if (unsaved.canLeave()) return
+                  event.preventDefault()
+                  setPendingPath(item.path)
+                  setLeaveOpen(true)
+                }}
               >
                 <span className="nav-item__icon">
                   <Icon name={item.icon} size={19} />
@@ -148,6 +171,18 @@ export function AppShell() {
       </div>
 
       <HelpDialog open={helpOpen} onClose={() => setHelpOpen(false)} />
+      <ConfirmDialog
+        open={leaveOpen}
+        title="有未保存的修改"
+        confirmText="放弃修改并离开"
+        onClose={() => setLeaveOpen(false)}
+        onConfirm={() => {
+          setLeaveOpen(false)
+          navigate(pendingPath)
+        }}
+      >
+        当前页面有未保存的修改，离开后这些内容将丢失。
+      </ConfirmDialog>
     </PageMetaProvider>
   )
 }
