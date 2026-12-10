@@ -622,13 +622,22 @@ export async function updateAgent(
   const state = db()
   const agent = state.agents.find((item) => item.agent_id === agentId)
   if (!agent) throw new ApiError('E_NOT_FOUND', '智能体不存在', 404)
-  Object.assign(agent, patch, { updated_at: nowIso() })
-  if (!agent.enabled && state.currentAgentId === agentId) {
-    const fallback = state.agents.find((item) => item.built_in) ?? state.agents[0]
-    state.currentAgentId = fallback.agent_id
+  // 停用当前智能体时需要先找到可切换的对象，找不到则拒绝停用，避免“当前智能体已停用”
+  const disablingCurrent = patch.enabled === false && state.currentAgentId === agentId
+  const fallback = disablingCurrent ? pickFallbackAgent(agentId) : undefined
+  if (disablingCurrent && !fallback) {
+    throw new ApiError('E_CONFLICT', '至少需要保留一个启用的智能体', 400)
   }
+  Object.assign(agent, patch, { updated_at: nowIso() })
+  if (fallback) state.currentAgentId = fallback.agent_id
   save()
   return agent
+}
+
+/** 当前智能体被停用或删除时的回退对象：优先启用中的内置智能体，其次任意启用中的智能体。 */
+function pickFallbackAgent(excludeId: string): Agent | undefined {
+  const candidates = db().agents.filter((item) => item.agent_id !== excludeId && item.enabled)
+  return candidates.find((item) => item.built_in) ?? candidates[0]
 }
 
 export async function deleteAgent(agentId: string): Promise<void> {
@@ -638,7 +647,8 @@ export async function deleteAgent(agentId: string): Promise<void> {
   if (!agent) throw new ApiError('E_NOT_FOUND', '智能体不存在', 404)
   if (agent.built_in) throw new ApiError('E_CONFLICT', '内置智能体不可删除', 400)
   if (state.currentAgentId === agentId) {
-    const fallback = state.agents.find((item) => item.built_in) ?? state.agents[0]
+    const fallback = pickFallbackAgent(agentId)
+    if (!fallback) throw new ApiError('E_CONFLICT', '至少需要保留一个启用的智能体', 400)
     state.currentAgentId = fallback.agent_id
   }
   state.agents = state.agents.filter((item) => item.agent_id !== agentId)
