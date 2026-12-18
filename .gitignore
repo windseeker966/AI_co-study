@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Python
 __pycache__/
 *.py[cod]
@@ -53,3 +54,16 @@ logs/
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# 设计文档为输入资料，不纳入代码仓库
+*.docx
+
+# 编辑器
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+
+# TypeScript 增量构建信息
+*.tsbuildinfo
+
