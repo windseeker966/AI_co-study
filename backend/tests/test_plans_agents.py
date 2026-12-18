@@ -1,0 +1,117 @@
+from datetime import date
+from app.services.database import connect_database
+
+
+def test_agent_switch_and_delete(client):
+    assert len(client.get("/api/personas").json()) == 5
+    created = client.post(
+        "/api/agents", json={"agent_name": "测试导师", "tpl_id": "tpl_patient"}
+    )
+    assert created.status_code == 201, created.text
+    agent_id = created.json()["agent_id"]
+    assert (
+        client.post(
+            "/api/agents", json={"agent_name": "测试导师", "tpl_id": "tpl_patient"}
+        ).status_code
+        == 400
+    )
+    assert (
+        client.put("/api/agents/current", json={"agent_id": agent_id}).status_code
+        == 200
+    )
+    assert client.delete(f"/api/agents/{agent_id}").status_code == 204
+    assert client.get("/api/agents").json()["current_agent_id"] == "agt_default"
+    assert client.delete("/api/agents/agt_default").status_code == 400
+
+
+def test_plan_progress_and_idempotent_checkin(client):
+    today = str(date.today())
+    result = client.post(
+        "/api/plans",
+        json={
+            "plan_name": "学习计划",
+            "start_date": today,
+            "end_date": today,
+            "tasks": [
+                {"task_text": "复习", "due_date": today},
+                {"task_text": "练习", "due_date": today},
+            ],
+        },
+    )
+    assert result.status_code == 201, result.text
+    plan = result.json()
+    task_id = plan["phases"][0]["tasks"][0]["task_id"]
+    for duration in (20, 40):
+        result = client.patch(
+            f"/api/tasks/{task_id}", json={"task_state": "done", "duration": duration}
+        )
+        assert result.status_code == 200, result.text
+        assert result.json()["progress"] == 50
+    with connect_database() as db:
+        assert (
+            db.execute("SELECT count(*),duration FROM checkin_record").fetchone()[0]
+            == 1
+        )
+        assert db.execute("SELECT duration FROM checkin_record").fetchone()[0] == 40
+    assert (
+        client.patch(f"/api/tasks/{task_id}", json={"task_state": "todo"}).json()[
+            "progress"
+        ]
+        == 0
+    )
+    assert client.delete(f"/api/plans/{plan['plan_id']}").status_code == 204
+    with connect_database() as db:
+        assert db.execute("SELECT count(*) FROM study_task").fetchone()[0] == 0
+        assert db.execute("SELECT count(*) FROM study_goal").fetchone()[0] == 1
+
+
+def test_generated_plan_falls_back_without_model(client):
+    goal = client.post(
+        "/api/goals", json={"goal_desc": "数学复习", "target_date": str(date.today())}
+    ).json()
+    result = client.post(
+        "/api/plans/generate", json={"goal_id": goal["goal_id"], "daily_minutes": 75}
+    )
+    assert result.status_code == 201, result.text
+    phases = result.json()["phases"]
+    assert len(phases) == 1
+    assert sum(t["duration_min"] for t in phases[0]["tasks"]) == 75
+
+
+def test_session_pagination_and_mistake_lifecycle(client):
+    session = client.post("/api/sessions", json={}).json()
+    assert client.get("/api/sessions").json()["total"] == 1
+    with connect_database() as db:
+        db.execute(
+            "INSERT INTO knowledge_point(kp_name,subject) VALUES('一次函数','数学')"
+        )
+        kp_id = db.execute("SELECT kp_id FROM knowledge_point").fetchone()[0]
+    created = client.post(
+        "/api/mistakes",
+        json={
+            "question_text": "y=2x+1 求 y(2)",
+            "right_answer": "5",
+            "kp_ids": [kp_id],
+        },
+    )
+    assert created.status_code == 201, created.text
+    wrong_id = created.json()["wrong_id"]
+    assert client.get("/api/mistakes/" + wrong_id).json()["kp_ids"] == [kp_id]
+    assert client.get("/api/mistakes/statistics").json()["total"] == 1
+    assert client.delete("/api/mistakes/" + wrong_id).status_code == 204
+    assert client.delete("/api/sessions/" + session["session_id"]).status_code == 204
+
+
+def test_document_upload_and_chunk_preview(client, monkeypatch):
+    monkeypatch.setattr(
+        "app.services.ai.embed", lambda texts: [[1.0] + [0.0] * 1023 for _ in texts]
+    )
+    upload = client.post(
+        "/api/documents",
+        files={"file": ("notes.txt", b"linear functions review", "text/plain")},
+    )
+    assert upload.status_code == 201, upload.text
+    doc = upload.json()
+    assert doc["doc_state"] == "indexed"
+    assert client.get(f"/api/documents/{doc['doc_id']}/chunks").json()["total"] == 1
+    assert client.delete(f"/api/documents/{doc['doc_id']}").status_code == 204
