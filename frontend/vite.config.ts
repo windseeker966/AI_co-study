@@ -9,6 +9,8 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react()],
     server: {
+      // 固定监听 IPv4 回环地址：默认的 localhost 在部分 Windows 上只绑定 [::1]，导致 127.0.0.1 无法访问
+      host: '127.0.0.1',
       port: 5173,
       proxy: {
         '/api': {
@@ -16,6 +18,10 @@ export default defineConfig(({ mode }) => {
           changeOrigin: true,
         },
       },
+    },
+    preview: {
+      host: '127.0.0.1',
+      port: 4173,
     },
     // 单元测试（Vitest）配置：模拟浏览器环境，测试文件放在 src 下，命名为 *.test.ts(x)
     test: {
