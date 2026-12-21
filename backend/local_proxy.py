@@ -45,8 +45,17 @@ async def forward(request: Request):
             },
         )
         response = await client.send(req, stream=True)
-        response.raise_for_status()
-    except (httpx.HTTPError, KeyError):
+        if response.status_code >= 400:
+            # 透传上游真实错误，便于诊断（仅本机可见，不对外暴露）
+            detail = await response.aread()
+            text = detail.decode("utf-8", errors="replace")[:1000]
+            await response.aclose()
+            await client.aclose()
+            raise HTTPException(502, f"上游 HTTP {response.status_code}: {text}")
+    except httpx.HTTPError as exc:
+        await client.aclose()
+        raise HTTPException(502, f"上游连接失败: {type(exc).__name__}: {exc}") from None
+    except KeyError:
         await client.aclose()
         raise HTTPException(502, "平台请求失败") from None
 
