@@ -25,13 +25,17 @@ import type {
   VisionUpload,
 } from './types'
 
-export function listSessions(params: {
+export async function listSessions(params: {
   page?: number
   page_size?: number
   type?: string
   keyword?: string
 }): Promise<SessionPage> {
-  return request(`/sessions${query(params)}`)
+  const page = await request<SessionPage>(`/sessions${query(params)}`)
+  return {
+    ...page,
+    items: page.items.map((item) => ({ ...item, title: item.title || '新会话' })),
+  }
 }
 
 export function createSession(title?: string): Promise<Session> {

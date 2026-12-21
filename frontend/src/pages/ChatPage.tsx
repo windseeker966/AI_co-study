@@ -604,7 +604,7 @@ export function ChatPage() {
   }
 
   const filteredSessions = sessions.filter((session) =>
-    session.title.toLowerCase().includes(sessionKeyword.trim().toLowerCase()),
+    (session.title ?? '').toLowerCase().includes(sessionKeyword.trim().toLowerCase()),
   )
   const selectedAgent = agents.find((agent) => agent.agent_id === agentId)
   const overLimit = Array.from(draft).length > 4000
