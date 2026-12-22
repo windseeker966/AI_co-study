@@ -259,7 +259,7 @@ export function ProfilePage() {
                   label="薄弱知识点"
                   value={report?.weak_points.length ?? 0}
                   unit="个"
-                  caption="按掌握度升序"
+                  caption="掌握度低于 60%"
                 />
               </div>
 

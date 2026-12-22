@@ -6,6 +6,8 @@ from pydantic import BaseModel
 from app.services.database import connect_database, get_student_id
 
 router = APIRouter(prefix="/profile", tags=["学习画像"])
+# 掌握度低于该值的已作答知识点才列为薄弱知识点
+WEAK_THRESHOLD = 0.6
 
 
 class ProfileSwitchRequest(BaseModel):
@@ -221,7 +223,9 @@ def report(range: str = Query("7d", pattern="^(7d|30d|all)$")):
         points, stats = metrics(db, range)
         if range != "all":
             metrics(db, "all")
-        weak = [p for p in points if p["answer_count"]][:5]
+        weak = [
+            p for p in points if p["answer_count"] and p["mastery"] < WEAK_THRESHOLD
+        ][:5]
         summary = f"学习 {stats['study_time']} 分钟，正确率 {stats['accuracy']:.0%}"
         if not stats["samples"]:
             summary = "暂无足够作答"
