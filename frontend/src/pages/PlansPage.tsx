@@ -322,7 +322,8 @@ export function PlansPage() {
       const plan = await generatePlan({
         goal_id: genGoalId,
         daily_minutes: genMinutes,
-        document_ids: genDocIds,
+        // 不勾选时省略该字段，由后端参考全部已索引文档
+        document_ids: genDocIds.length ? genDocIds : undefined,
       })
       setGenerateOpen(false)
       toast.show('学习计划已生成')

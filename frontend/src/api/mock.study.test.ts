@@ -296,10 +296,20 @@ describe('generatePlan（AI 生成）', () => {
     const goal = await settle(
       createGoal({ subject: '物理', goal_desc: '明天考试', target_date: '2025-06-11', priority: 1 }),
     )
-    const result = await settle(generatePlan({ goal_id: goal.goal_id, daily_minutes: 60 }))
+    const result = await settle(
+      generatePlan({ goal_id: goal.goal_id, daily_minutes: 60, document_ids: [] }),
+    )
     expect(result.phases.map((phase) => phase.phase_name)).toEqual(['冲刺'])
     expect(result.plan_name).toBe('物理 · 冲刺计划')
     expect(result.based_on_documents).toBe(false)
+  })
+
+  it('省略 document_ids 时参考全部已索引文档', async () => {
+    const goal = await settle(
+      createGoal({ subject: '数学', goal_desc: '复习', target_date: '2025-06-20', priority: 2 }),
+    )
+    const result = await settle(generatePlan({ goal_id: goal.goal_id, daily_minutes: 60 }))
+    expect(result.based_on_documents).toBe(true)
   })
 })
 

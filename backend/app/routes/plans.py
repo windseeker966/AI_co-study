@@ -67,7 +67,12 @@ class PlanPatch(Input):
 class PlanGenerate(Input):
     goal_id: int
     daily_minutes: int = Field(ge=15, le=240)
-    document_ids: list[str] = Field(default_factory=list, max_length=100)
+    # 省略表示参考全部已索引文档；显式传空数组表示不结合资料
+    document_ids: list[str] | None = Field(default=None, max_length=100)
+
+
+# 参考资料摘要上限，避免已索引文档过多时提示过长
+MAX_DOC_SECTIONS = 40
 
 
 def json_fields(body):
@@ -283,8 +288,21 @@ def generate_plan(body: PlanGenerate):
                 p["kp_name"] for p in points if p["answer_count"] and p["mastery"] < 0.6
             ][:5]
         sections = []
-        for doc_id in body.document_ids:
-            owned(db, "document", "doc_id", doc_id)
+        if body.document_ids is None:
+            doc_ids = [
+                r[0]
+                for r in db.execute(
+                    "SELECT doc_id FROM document WHERE stu_id=? AND doc_state='indexed' ORDER BY uploaded_at DESC",
+                    (get_student_id(),),
+                )
+            ]
+        else:
+            doc_ids = list(dict.fromkeys(body.document_ids))
+            for doc_id in doc_ids:
+                owned(db, "document", "doc_id", doc_id)
+        for doc_id in doc_ids:
+            if len(sections) >= MAX_DOC_SECTIONS:
+                break
             sections.extend(
                 r[0]
                 for r in db.execute(

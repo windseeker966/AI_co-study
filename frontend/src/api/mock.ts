@@ -1216,7 +1216,10 @@ export async function generatePlan(input: {
     plan_name: `${goal.subject || '学习'} · ${phaseNames.length === 3 ? '三阶段' : '冲刺'}计划`,
     subject: goal.subject,
     create_mode: 'ai',
-    based_on_documents: Boolean(input.document_ids?.length),
+    based_on_documents:
+      input.document_ids === undefined
+        ? state.documents.some((doc) => doc.doc_state === 'indexed')
+        : input.document_ids.length > 0,
     progress: 0,
     start_date: addDays(todayStr(), 0),
     end_date: goal.target_date,

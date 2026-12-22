@@ -219,3 +219,23 @@ def test_mistake_list_returns_kp_names(client):
     assert item["kp_ids"] == [kp] and item["kp_names"] == ["一元二次方程"]
     assert client.get(f"/api/mistakes/{wid}").json()["kp_names"] == ["一元二次方程"]
     assert client.get(f"/api/mistakes?kp_id={kp}").json()["total"] == 1
+
+
+def test_generate_plan_uses_all_indexed_documents_by_default(client, monkeypatch):
+    monkeypatch.setattr(
+        "app.services.ai.embed", lambda texts: [[1.0] + [0.0] * 1023 for _ in texts]
+    )
+    doc = client.post(
+        "/api/documents",
+        files={"file": ("讲义.txt", "一元二次方程求根公式".encode(), "text/plain")},
+    ).json()
+    assert doc["doc_state"] == "indexed"
+    goal = client.post(
+        "/api/goals", json={"goal_desc": "方程复习", "target_date": str(date.today())}
+    ).json()
+    base = {"goal_id": goal["goal_id"], "daily_minutes": 30}
+    default = client.post("/api/plans/generate", json=base)
+    assert default.status_code == 201, default.text
+    assert default.json()["based_on_documents"] is True
+    explicit_none = client.post("/api/plans/generate", json={**base, "document_ids": []})
+    assert explicit_none.json()["based_on_documents"] is False
