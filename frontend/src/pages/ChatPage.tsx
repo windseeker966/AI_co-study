@@ -183,16 +183,42 @@ export function ChatPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  /* 智能体列表：返回所选智能体是否已不可用（停用或删除），不可用时切回当前智能体 */
+  const agentIdRef = useRef(agentId)
+  agentIdRef.current = agentId
+  const refreshAgents = useCallback(async (): Promise<Agent | null> => {
+    const result = await listAgents()
+    const enabled = result.items.filter((agent) => agent.enabled)
+    setAgents(enabled)
+    const selected = agentIdRef.current
+    if (!selected) {
+      setAgentId(result.current_agent_id)
+      return null
+    }
+    if (enabled.some((agent) => agent.agent_id === selected)) return null
+    const fallback =
+      enabled.find((agent) => agent.agent_id === result.current_agent_id) ?? enabled[0]
+    setAgentId(fallback?.agent_id ?? '')
+    return fallback ?? null
+  }, [])
+
+  /* 回到页面时同步智能体状态，避免继续使用已在 A5 停用或删除的智能体 */
+  useEffect(() => {
+    const sync = () => {
+      if (document.visibilityState === 'visible') void refreshAgents().catch(() => undefined)
+    }
+    window.addEventListener('focus', sync)
+    document.addEventListener('visibilitychange', sync)
+    return () => {
+      window.removeEventListener('focus', sync)
+      document.removeEventListener('visibilitychange', sync)
+    }
+  }, [refreshAgents])
+
   /* 智能体、知识库数量 */
   useEffect(() => {
     let cancelled = false
-    listAgents()
-      .then((result) => {
-        if (cancelled) return
-        setAgents(result.items.filter((agent) => agent.enabled))
-        setAgentId((current) => current || result.current_agent_id)
-      })
-      .catch(() => undefined)
+    void refreshAgents().catch(() => undefined)
     listDocuments({ page_size: 1 })
       .then((page) => {
         if (!cancelled) setDocCount(page.total)
@@ -450,8 +476,17 @@ export function ChatPage() {
         setDraft(sentDraft)
         setAttachment(sentAttachment)
         setVoice(sentVoice)
+        const agentUnavailable =
+          error instanceof ApiError &&
+          (error.code === 'E_CONFLICT' || error.code === 'E_NOT_FOUND') &&
+          Boolean(agentId)
+        const fallbackAgent = agentUnavailable
+          ? await refreshAgents().catch(() => null)
+          : null
         setComposerError(
-          error instanceof ApiError && isModelConfigError(error)
+          fallbackAgent
+            ? `所选智能体已停用或已删除，已切换为“${fallbackAgent.agent_name}”，请重新发送`
+            : error instanceof ApiError && isModelConfigError(error)
             ? `模型服务未配置：${error.message}，请先在 backend/.env 中完成配置后重试`
             : error instanceof ApiError && error.status === 502
               ? '模型服务暂时不可用，本轮未生成回答，可重试'
