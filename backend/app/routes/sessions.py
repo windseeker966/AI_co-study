@@ -40,7 +40,7 @@ def session_obj(db, sid):
     return {
         "session_id": sid,
         "session_type": row["session_type"],
-        "title": row["title"],
+        "title": row["title"] or "新会话",
         "message_count": count,
         "start_time": row["start_time"],
         "last_message_at": last[0] if last else row["start_time"],
@@ -50,10 +50,11 @@ def session_obj(db, sid):
 @router.post("/sessions", status_code=201)
 def create_session(body: SessionCreate):
     sid = identifier("ses_")
+    title = (body.title or "").strip() or "新会话"
     with connect_database() as db:
         db.execute(
             "INSERT INTO chat_session(session_id,stu_id,title) VALUES(?,?,?)",
-            (sid, get_student_id(), body.title),
+            (sid, get_student_id(), title),
         )
         return session_obj(db, sid)
 

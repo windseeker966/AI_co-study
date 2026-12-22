@@ -38,8 +38,12 @@ export async function listSessions(params: {
   }
 }
 
-export function createSession(title?: string): Promise<Session> {
-  return request('/sessions', { method: 'POST', body: JSON.stringify({ title }) })
+export async function createSession(title?: string): Promise<Session> {
+  const session = await request<Session>('/sessions', {
+    method: 'POST',
+    body: JSON.stringify({ title }),
+  })
+  return { ...session, title: session.title || '新会话' }
 }
 
 export function renameSession(sessionId: string, title: string): Promise<Session> {
