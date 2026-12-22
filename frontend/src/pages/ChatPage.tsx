@@ -47,7 +47,7 @@ import {
 import { usePageMeta } from '../layout/pageMeta'
 import { cx } from '../utils/cx'
 import { blobToWav } from '../utils/audio'
-import { localDateTime, relativeTime } from '../utils/format'
+import { localDateTime, relativeTime, voiceSummary } from '../utils/format'
 
 const SAMPLE_QUESTIONS = [
   '红黑树插入后为什么要旋转？',
@@ -96,7 +96,10 @@ export function ChatPage() {
   const [stream, setStream] = useState<StreamState | null>(null)
   const [recording, setRecording] = useState<{ seconds: number } | null>(null)
   const [transcribing, setTranscribing] = useState(false)
-  const [voice, setVoice] = useState<{ voice_file: string; confidence: number } | null>(null)
+  const [voice, setVoice] = useState<{
+    voice_file: string
+    confidence: number | null
+  } | null>(null)
   const [attachment, setAttachment] = useState<Attachment | null>(null)
   const [imageUploading, setImageUploading] = useState(false)
 
@@ -519,7 +522,9 @@ export function ChatPage() {
       const result = await transcribeAudio(blob, duration)
       setDraft((current) => (current ? `${current} ${result.text}` : result.text))
       setVoice({ voice_file: result.voice_file, confidence: result.confidence })
-      if (result.confidence < 0.6) toast.show('识别置信度较低，请核对转写文本')
+      if (result.confidence != null && result.confidence < 0.6) {
+        toast.show('识别置信度较低，请核对转写文本')
+      }
       composerRef.current?.focus()
     } catch (error) {
       setComposerError(
@@ -875,7 +880,7 @@ export function ChatPage() {
           {voice && (
             <div className="attachment-chip">
               <Icon name="mic" size={16} />
-              <span>已转写语音（置信度 {(voice.confidence * 100).toFixed(0)}%）</span>
+              <span>{voiceSummary(voice.confidence)}</span>
               <button
                 type="button"
                 className="icon-button"

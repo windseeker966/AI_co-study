@@ -14,6 +14,7 @@ import {
   relativeTime,
   todayStr,
   uid,
+  voiceSummary,
 } from './format'
 
 describe('dateOnly', () => {
@@ -210,5 +211,17 @@ describe('uid', () => {
 describe('daysBetween（补充）', () => {
   it('忽略时间部分，同一天为 0', () => {
     expect(daysBetween('2025-01-01T23:00:00', '2025-01-01T01:00:00')).toBe(0)
+  })
+})
+
+describe('voiceSummary', () => {
+  it('置信度缺失或为 null 时不显示百分比', () => {
+    expect(voiceSummary(null)).toBe('已转写语音')
+    expect(voiceSummary(undefined)).toBe('已转写语音')
+  })
+
+  it('置信度为数字时显示百分比', () => {
+    expect(voiceSummary(0.92)).toBe('已转写语音（置信度 92%）')
+    expect(voiceSummary(0)).toBe('已转写语音（置信度 0%）')
   })
 })

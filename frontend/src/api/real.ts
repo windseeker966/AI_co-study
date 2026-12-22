@@ -91,7 +91,7 @@ export async function transcribeAudio(file: Blob, durationMs: number) {
   form.append('file', file, `recording.${extension}`)
   const result = await request<{
     text: string
-    confidence: number
+    confidence: number | null
     duration_ms: number
     voice_file: string
   }>('/asr', { method: 'POST', body: form }, 120000)

@@ -67,6 +67,12 @@ export function percent(value: number, digits = 0): string {
   return `${(safe * 100).toFixed(digits)}%`
 }
 
+/** 语音条文案：ASR 未返回置信度时不显示百分比。 */
+export function voiceSummary(confidence?: number | null): string {
+  if (confidence == null) return '已转写语音'
+  return `已转写语音（置信度 ${(confidence * 100).toFixed(0)}%）`
+}
+
 export function progressPercent(value: number): number {
   return Math.max(0, Math.min(100, Math.round(value)))
 }
