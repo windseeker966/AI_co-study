@@ -9,7 +9,21 @@
 
 ## 快速开始
 
-### 1. 启动后端
+### 1.配置密钥
+
+A:启动代理配置APIKEY:
+
+在 `backend` 目录运行（PowerShell或cmd)
+
+..venv\Scripts\python.exe local_proxy.py
+
+输入命令行索取的信息
+
+B:直接配置
+
+在 `backend` 目录里的 `env` 文件里填写模型信息，并将 AI_STUDY_PROXY_URL 一项置空
+
+### 2. 启动后端
 
 在 `backend` 目录运行（Windows PowerShell）：
 
@@ -17,7 +31,7 @@
 # 仅首次需要：
 Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 
-py -3.11 -m venv .venv（根据电脑上的python版本自行更改）
+py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -e .
 uvicorn app.main:app --reload
@@ -45,7 +59,7 @@ uvicorn app.main:app --reload
 uv venv --python 3.11 --seed .venv   # --seed 会一并安装 pip，后续命令不变
 ```
 
-### 2. 启动前端
+### 3. 启动前端
 
 在 `frontend` 目录运行：
 
@@ -64,7 +78,6 @@ Python 3.11+、FastAPI、SQLite。数据库结构来自项目提供的 SQLite �
 
 - 数据库和本机学生标识保存在 `backend/data/`，该目录不会提交到 Git。
 - 可通过 `AI_STUDY_DATA_DIR`、`AI_STUDY_STUDENT_NAME` 和 `AI_STUDY_STUDENT_ID` 设置本地配置。
-- 识图原图默认保留 30 天，可通过 `AI_STUDY_IMAGE_RETENTION_DAYS` 调整（0 表示不清理）；后端在启动和上传新题图时清理过期原图，已收录为错题的题图不清理。
 - 可以设置 `AI_STUDY_PROXY_URL` 指向本机 OpenAI 兼容代理。代理需要实现 `/chat/completions`、`/embeddings`、`/audio/transcriptions` 等相应接口。若代理不需要本地访问令牌，`AI_STUDY_PROXY_API_KEY` 留空即可；若代理要求令牌，可填写该项。代理中的上游服务密钥由用户自行管理，后端不需要保存上游密钥。
 
 ### 已实现接口
@@ -132,7 +145,7 @@ npm run clean      # 删除 dist 与 TS 增量构建信息
 - **换行与编码**：`.gitattributes` 统一为 UTF-8 + LF；`.editorconfig` 统一缩进和行尾，避免 Windows/Mac 提交产生整文件差异。
 - **字体回退**：Windows 使用微软雅黑，macOS 使用苹方，Linux 使用 Noto Sans SC；等宽字体在 macOS 回退到 SF Mono / Menlo。
 - **录音格式**：Chrome/Edge 录制 WebM，Safari 录制 MP4；前端统一解码并转换为 16 位 PCM WAV 后上传，兼容后端约定的 wav/mp3。
-- **快捷键**：`Alt+1` 至 `Alt+7` 切换页面；macOS 对应 `Option+数字`。粘贴截图支持 `Ctrl+V` 或 `⌘V`。
+- **快捷键**：`Alt+1` 至 `Alt+7` 切换页面；macOS 对应 `Option+数字`。粘贴截图支持 `Ctrl+V` 或 `?V`。
 - **麦克风**：需通过 `http://127.0.0.1` 或 `http://localhost` 访问（安全上下文）。使用局域网 IP 的 HTTP 地址时浏览器会禁用麦克风。
 
 ### Mock 数据
