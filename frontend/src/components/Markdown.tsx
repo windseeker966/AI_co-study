@@ -1,7 +1,9 @@
+import katex from 'katex'
 import ReactMarkdown from 'react-markdown'
 import rehypeKatex from 'rehype-katex'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
+import { wrapBareLatex } from '../utils/math'
 
 /**
  * 把常见的 \( ... \) 行内公式和 \[ ... \] 块级公式统一成 remark-math 支持的 $ / $$ 定界符。
@@ -80,5 +82,35 @@ export function Markdown({ children }: { children: string }) {
         {normalizeMath(children)}
       </ReactMarkdown>
     </div>
+  )
+}
+
+/** 渲染裸 LaTeX 文本（如 OCR 题干），自动补全公式定界符并保留换行。 */
+export function MathText({ children }: { children: string }) {
+  const text = wrapBareLatex(children.replace(/\r\n/g, '\n')).replace(
+    /\n/g,
+    '  \n',
+  )
+  return <Markdown>{text}</Markdown>
+}
+
+/** 渲染单条 LaTeX 公式预览。 */
+export function InlineMath({
+  latex,
+  display = false,
+}: {
+  latex: string
+  display?: boolean
+}) {
+  const markup = katex.renderToString(latex.trim(), {
+    throwOnError: false,
+    displayMode: display,
+    strict: false,
+  })
+  return (
+    <span
+      className={display ? 'math-display' : 'math-inline'}
+      dangerouslySetInnerHTML={{ __html: markup }}
+    />
   )
 }

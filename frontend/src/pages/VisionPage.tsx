@@ -9,13 +9,14 @@ import {
 } from '../api'
 import type { Citation, Formula, Recognition, VisionUpload } from '../api'
 import { Icon } from '../components/Icon'
-import { Markdown } from '../components/Markdown'
+import { InlineMath, Markdown, MathText } from '../components/Markdown'
 import { ConfirmDialog, Dialog } from '../components/Dialog'
 import { MistakeFormDialog } from '../components/MistakeFormDialog'
 import { useToast } from '../components/Toast'
 import { Button, InlineError, SkeletonLines, Textarea } from '../components/ui'
 import { usePageMeta } from '../layout/pageMeta'
 import { cx } from '../utils/cx'
+import { wrapBareLatex } from '../utils/math'
 
 const STEPS = ['上传题图', '识别题干', '生成讲解', '保存并追问']
 
@@ -386,6 +387,12 @@ export function VisionPage() {
                   rows={4}
                   aria-label="题干文字"
                 />
+                {text.trim() && (
+                  <div className="vision-text-preview">
+                    <div className="vision-preview-label aux">题干预览</div>
+                    <MathText>{text}</MathText>
+                  </div>
+                )}
 
                 <div className="vision-formulas">
                   <div className="field__row">
@@ -405,24 +412,33 @@ export function VisionPage() {
                     <div className="formula-list">
                       {formulas.map((formula, index) => (
                         <div className="formula-chip" key={index}>
-                          <input
-                            className="formula-chip__input mono"
-                            value={formula.latex}
-                            onChange={(event) => updateFormula(index, event.target.value)}
-                            aria-label={`公式 ${index + 1}`}
-                            spellCheck={false}
-                          />
-                          <span className="formula-chip__confidence">
-                            {(formula.confidence * 100).toFixed(0)}%
-                          </span>
-                          <button
-                            type="button"
-                            className="icon-button"
-                            aria-label={`删除公式 ${index + 1}`}
-                            onClick={() => mutateFormulas((previous) => previous.filter((_, i) => i !== index))}
-                          >
-                            <Icon name="close" size={13} />
-                          </button>
+                          <div className="formula-chip__preview">
+                            {formula.latex.trim() ? (
+                              <InlineMath latex={formula.latex} />
+                            ) : (
+                              <span className="aux">公式预览</span>
+                            )}
+                          </div>
+                          <div className="formula-chip__edit">
+                            <input
+                              className="formula-chip__input mono"
+                              value={formula.latex}
+                              onChange={(event) => updateFormula(index, event.target.value)}
+                              aria-label={`公式 ${index + 1}`}
+                              spellCheck={false}
+                            />
+                            <span className="formula-chip__confidence">
+                              {(formula.confidence * 100).toFixed(0)}%
+                            </span>
+                            <button
+                              type="button"
+                              className="icon-button"
+                              aria-label={`删除公式 ${index + 1}`}
+                              onClick={() => mutateFormulas((previous) => previous.filter((_, i) => i !== index))}
+                            >
+                              <Icon name="close" size={13} />
+                            </button>
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -609,9 +625,11 @@ export function VisionPage() {
 }
 
 export function normalizeExplanation(text: string): string {
-  return text
-    .replace(/\r\n/g, '\n')
-    .replace(/\n+(?=\s*(?:#{1,6}\s|\*\*[^*\n]+\*\*\s*[：:]))/g, '\n\n')
+  return wrapBareLatex(
+    text
+      .replace(/\r\n/g, '\n')
+      .replace(/\n+(?=\s*(?:#{1,6}\s|\*\*[^*\n]+\*\*\s*[：:]))/g, '\n\n'),
+  )
 }
 
 export function ExplanationBody({ text }: { text: string }) {

@@ -232,6 +232,18 @@
   gap: 8px;
 }
 
+.vision-text-preview {
+  padding: 8px 10px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  background: #fafbfb;
+  overflow-x: auto;
+}
+
+.vision-preview-label {
+  margin-bottom: 4px;
+}
+
 .vision-formulas {
   display: flex;
   flex-direction: column;
@@ -246,12 +258,24 @@
 
 .formula-chip {
   display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 2px 4px 2px 8px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 6px 8px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: #fafbfb;
+}
+
+.formula-chip__preview {
+  min-height: 22px;
+  overflow-x: auto;
+}
+
+.formula-chip__edit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .formula-chip__input {

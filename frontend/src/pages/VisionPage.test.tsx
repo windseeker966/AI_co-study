@@ -1,5 +1,6 @@
 import { render } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { MathText } from '../components/Markdown'
 import { ExplanationBody } from './VisionPage'
 
 describe('ExplanationBody', () => {
@@ -39,5 +40,18 @@ describe('ExplanationBody', () => {
     expect(container.querySelectorAll('.katex').length).toBeGreaterThanOrEqual(3)
     expect(container.textContent).not.toContain('###')
     expect(container.textContent).not.toContain('\\(')
+  })
+})
+
+describe('MathText', () => {
+  it('渲染 OCR 题干中的裸 LaTeX 并保留换行', () => {
+    const text =
+      '3.（2025·全国二卷）已知函数 f(x)=ln(1+x)-x+\\frac{1}{2}x^2-kx^3，其中 0<k<\\frac{1}{3}。\n(1)证明：f(x)在区间(0,+\\infty)存在唯一的极值点；\n(2)设 x_1,x_2分别为 f(x)的极值点和零点。'
+    const { container } = render(<MathText>{text}</MathText>)
+
+    expect(container.querySelectorAll('.katex').length).toBeGreaterThanOrEqual(4)
+    const rendered = container.querySelector('.katex-html')?.textContent ?? ''
+    expect(rendered).not.toContain('\\frac')
+    expect(container.querySelectorAll('br').length).toBeGreaterThanOrEqual(2)
   })
 })

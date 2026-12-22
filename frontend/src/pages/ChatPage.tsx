@@ -34,7 +34,7 @@ import type {
   StreamMeta,
 } from '../api'
 import { Icon } from '../components/Icon'
-import { Markdown } from '../components/Markdown'
+import { Markdown, MathText } from '../components/Markdown'
 import { ConfirmDialog, Dialog } from '../components/Dialog'
 import { MistakeFormDialog } from '../components/MistakeFormDialog'
 import { useToast } from '../components/Toast'
@@ -1299,7 +1299,11 @@ function MessageBubble({
               图片消息
             </div>
           ))}
-        {message.content && <div className="msg__bubble">{message.content}</div>}
+        {message.content && (
+          <div className="msg__bubble">
+            {message.image_file ? <MathText>{message.content}</MathText> : message.content}
+          </div>
+        )}
       </div>
     )
   }
