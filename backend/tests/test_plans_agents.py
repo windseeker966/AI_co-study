@@ -166,3 +166,21 @@ def test_agent_partial_model_params_keep_others(client):
         )
     agent = client.get(f"/api/agents/{agent_id}").json()
     assert agent["model_params"]["max_tokens"] == 2048
+
+
+def test_delete_agent_keeps_history_but_unlinks_agent(client):
+    agent_id = client.post(
+        "/api/agents", json={"agent_name": "错题教练", "tpl_id": "tpl_strict"}
+    ).json()["agent_id"]
+    session_id = client.post("/api/sessions", json={}).json()["session_id"]
+    with connect_database() as db:
+        db.execute(
+            "INSERT INTO chat_message(msg_id,session_id,agent_id,role,content) VALUES('msg_hist_1',?,?,'assistant','旧回答')",
+            (session_id, agent_id),
+        )
+    assert client.delete(f"/api/agents/{agent_id}").status_code == 204
+    with connect_database() as db:
+        row = db.execute(
+            "SELECT agent_id,content FROM chat_message WHERE msg_id='msg_hist_1'"
+        ).fetchone()
+    assert tuple(row) == (None, "旧回答")

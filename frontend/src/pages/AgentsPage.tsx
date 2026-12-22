@@ -448,7 +448,7 @@ export function AgentsPage() {
                 </div>
 
                 <div className="agents-footnote">
-                  内置智能体不可删除；删除当前智能体会自动切回默认智能体。切换只影响后续回答，历史消息保留原 agent_id。
+                  内置智能体不可删除；删除当前智能体会自动切回默认智能体。切换只影响后续回答，历史消息保留原 agent_id；删除智能体后其历史回答仍保留，但不再关联该智能体。
                 </div>
               </div>
 
@@ -559,7 +559,7 @@ export function AgentsPage() {
         onClose={() => setDeleteOpen(false)}
         onConfirm={() => void confirmDelete()}
       >
-        删除“<strong>{draft?.agent_name}</strong>”后无法恢复。若它是当前智能体，会自动切回默认智能体；历史消息保留原 agent_id。
+        删除“<strong>{draft?.agent_name}</strong>”后无法恢复。若它是当前智能体，会自动切回默认智能体；它生成的历史回答会保留，但不再关联该智能体。
       </ConfirmDialog>
 
       {selectedTemplate && !dirty && (
