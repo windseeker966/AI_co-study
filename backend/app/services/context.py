@@ -32,6 +32,12 @@ def retrieve(question, ids=None):
         args.extend(ids)
     hits = []
     with connect_database() as db:
+        indexed = db.execute(
+            "SELECT count(*) FROM document WHERE stu_id=? AND doc_state='indexed'",
+            (get_student_id(),),
+        ).fetchone()[0]
+        if not indexed:
+            return [], "知识库中还没有已索引的资料，以下为通用讲解。\n"
         rows = db.execute(sql, args)
         first = rows.fetchone()
         if first:

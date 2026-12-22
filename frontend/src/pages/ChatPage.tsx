@@ -1044,7 +1044,9 @@ export function ChatPage() {
           <div className="composer__hint">
             {recording
               ? '录音中，最长 60 秒；再次点击按钮结束并转写。'
-              : 'Enter 发送，Shift+Enter 换行；生成时按钮变为“停止”。'}
+              : retrieval && docCount === 0
+                ? '知识库中还没有资料，检索不会命中，将按通用讲解回答。Enter 发送，Shift+Enter 换行。'
+                : 'Enter 发送，Shift+Enter 换行；生成时按钮变为“停止”。'}
           </div>
         </div>
       </section>

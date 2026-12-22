@@ -31,3 +31,11 @@ def test_unconfigured_model_returns_config_error(client):
     response = client.post(url, json={"content": "测试"}).text
     assert '"code": "E_MODEL_CONFIG"' in response
     assert client.get(url).json()["items"] == []
+
+
+def test_retrieve_without_documents_says_knowledge_base_empty(client):
+    from app.services.context import retrieve
+
+    refs, prefix = retrieve("什么是一次函数？")
+    assert refs == []
+    assert "知识库中还没有已索引的资料" in prefix
