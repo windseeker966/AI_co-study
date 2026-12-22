@@ -5,12 +5,14 @@ import {
   errorMessage,
   getMistake,
   getMistakeStats,
+  listKnowledgePoints,
   listMistakes,
   submitAttempt,
 } from '../api'
 import type {
   Difficulty,
   GradingResult,
+  KnowledgePoint,
   MasterState,
   Mistake,
   MistakePage,
@@ -42,6 +44,7 @@ const PAGE_SIZE = 10
 interface Filters {
   keyword: string
   subject: string
+  kp_id: string
   difficulty: string
   master_state: string
   due: boolean
@@ -50,6 +53,7 @@ interface Filters {
 const FILTER_CACHE: Filters = {
   keyword: '',
   subject: '',
+  kp_id: '',
   difficulty: '',
   master_state: '',
   due: false,
@@ -85,6 +89,7 @@ export function MistakesPage() {
   const [list, setList] = useState<MistakePage | null>(null)
   const [listLoading, setListLoading] = useState(true)
   const [listError, setListError] = useState<string | null>(null)
+  const [points, setPoints] = useState<KnowledgePoint[]>([])
 
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [selected, setSelected] = useState<Mistake | null>(null)
@@ -136,6 +141,7 @@ export function MistakesPage() {
         page_size: PAGE_SIZE,
         keyword: filters.keyword || undefined,
         subject: filters.subject || undefined,
+        kp_id: filters.kp_id ? Number(filters.kp_id) : undefined,
         difficulty: filters.difficulty ? Number(filters.difficulty) : undefined,
         master_state: filters.master_state || undefined,
         due: filters.due ? 'today' : undefined,
@@ -151,6 +157,24 @@ export function MistakesPage() {
   useEffect(() => {
     void loadStats()
   }, [loadStats])
+
+  const loadPoints = useCallback(async () => {
+    try {
+      const page = await listKnowledgePoints({ page_size: 100 })
+      setPoints(page.items)
+    } catch {
+      /* 知识点只用于筛选与显示，加载失败不影响错题列表 */
+    }
+  }, [])
+
+  useEffect(() => {
+    void loadPoints()
+  }, [loadPoints])
+
+  const subjects = Array.from(new Set(points.map((point) => point.subject)))
+  const subjectPoints = points.filter(
+    (point) => !filters.subject || point.subject === filters.subject,
+  )
 
   useEffect(() => {
     void loadList()
@@ -242,6 +266,7 @@ export function MistakesPage() {
     const next: Filters = {
       keyword: '',
       subject: '',
+      kp_id: '',
       difficulty: '',
       master_state: '',
       due: false,
@@ -334,6 +359,14 @@ export function MistakesPage() {
       clear: () => applyFilters({ subject: '' }),
     })
   }
+  if (filters.kp_id) {
+    const point = points.find((item) => String(item.kp_id) === filters.kp_id)
+    activeChips.push({
+      key: 'kp',
+      label: `知识点：${point?.kp_name ?? filters.kp_id}`,
+      clear: () => applyFilters({ kp_id: '' }),
+    })
+  }
   if (filters.difficulty) {
     activeChips.push({
       key: 'difficulty',
@@ -403,12 +436,38 @@ export function MistakesPage() {
           </div>
           <Select
             value={filters.subject}
-            onChange={(event) => applyFilters({ subject: event.target.value })}
+            onChange={(event) => {
+              const subject = event.target.value
+              const point = points.find((item) => String(item.kp_id) === filters.kp_id)
+              // 切换学科时清除不属于该学科的知识点筛选
+              applyFilters({
+                subject,
+                kp_id: point && subject && point.subject !== subject ? '' : filters.kp_id,
+              })
+            }}
             aria-label="按学科筛选"
             style={{ width: 110 }}
           >
             <option value="">学科：全部</option>
-            <option value="数学">学科：数学</option>
+            {subjects.map((subject) => (
+              <option key={subject} value={subject}>
+                学科：{subject}
+              </option>
+            ))}
+          </Select>
+          <Select
+            value={filters.kp_id}
+            onChange={(event) => applyFilters({ kp_id: event.target.value })}
+            aria-label="按知识点筛选"
+            style={{ width: 150 }}
+            disabled={subjectPoints.length === 0}
+          >
+            <option value="">知识点：全部</option>
+            {subjectPoints.map((point) => (
+              <option key={point.kp_id} value={String(point.kp_id)}>
+                {point.kp_name}
+              </option>
+            ))}
           </Select>
           <Select
             value={filters.difficulty}
@@ -545,7 +604,14 @@ export function MistakesPage() {
                                 {item.question_text}
                               </div>
                             </td>
-                            <td className="aux">{(item.kp_names ?? []).join('、') || '—'}</td>
+                            <td className="aux">
+                              <div
+                                className="mistake-points"
+                                title={(item.kp_names ?? []).join('、')}
+                              >
+                                {(item.kp_names ?? []).join('、') || '—'}
+                              </div>
+                            </td>
                             <td>{DIFFICULTY_LABEL[item.difficulty]}</td>
                             <td>
                               <Badge tone={meta.tone}>{meta.label}</Badge>

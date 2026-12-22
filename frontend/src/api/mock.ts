@@ -13,6 +13,8 @@ import type {
   MasteryPage,
   Message,
   MessagePage,
+  KnowledgePoint,
+  KnowledgePointPage,
   Mistake,
   MistakePage,
   MistakeStats,
@@ -759,6 +761,7 @@ export async function listMistakes(params: {
   if (params.difficulty) items = items.filter((item) => item.difficulty === params.difficulty)
   if (params.master_state) items = items.filter((item) => item.master_state === params.master_state)
   if (params.kp_id) items = items.filter((item) => item.kp_ids.includes(params.kp_id as number))
+  if (params.subject) items = items.filter((item) => subjectOfMistake(item) === params.subject)
   if (params.due === 'today') {
     const today = todayStr()
     items = items.filter(
@@ -773,6 +776,76 @@ export async function listMistakes(params: {
   const total = items.length
   items = items.slice((page - 1) * pageSize, page * pageSize)
   return { items, total, page, page_size: pageSize }
+}
+
+function knowledgePoints(): KnowledgePoint[] {
+  const state = db()
+  if (!state.knowledgePoints) {
+    const points = new Map<number, KnowledgePoint>()
+    for (const row of state.mastery) {
+      points.set(row.kp_id, { kp_id: row.kp_id, kp_name: row.kp_name, subject: row.subject })
+    }
+    for (const item of state.mistakes) {
+      item.kp_ids.forEach((kpId, index) => {
+        if (!points.has(kpId)) {
+          points.set(kpId, {
+            kp_id: kpId,
+            kp_name: item.kp_names?.[index] ?? `知识点 ${kpId}`,
+            subject: '数学',
+          })
+        }
+      })
+    }
+    state.knowledgePoints = [...points.values()]
+    save()
+  }
+  return state.knowledgePoints
+}
+
+export async function listKnowledgePoints(
+  params: { subject?: string; page?: number; page_size?: number } = {},
+): Promise<KnowledgePointPage> {
+  await wait(80)
+  const page = params.page ?? 1
+  const pageSize = params.page_size ?? 20
+  const items = knowledgePoints()
+    .filter((point) => !params.subject || point.subject === params.subject)
+    .sort((a, b) => a.subject.localeCompare(b.subject) || a.kp_name.localeCompare(b.kp_name))
+  return {
+    items: items.slice((page - 1) * pageSize, page * pageSize),
+    total: items.length,
+    page,
+    page_size: pageSize,
+  }
+}
+
+export async function createKnowledgePoint(input: {
+  subject: string
+  kp_name: string
+}): Promise<KnowledgePoint> {
+  await wait(120)
+  const subject = input.subject.trim()
+  const name = input.kp_name.trim()
+  if (!subject || !name || subject.length > 10 || name.length > 60) {
+    throw new ApiError('E_VALIDATION', '请填写学科（≤10 字）与知识点名称（≤60 字）', 422)
+  }
+  const points = knowledgePoints()
+  if (points.some((point) => point.subject === subject && point.kp_name === name)) {
+    throw new ApiError('E_CONFLICT', '数据重复或不符合约束', 400)
+  }
+  const point = {
+    kp_id: points.reduce((max, item) => Math.max(max, item.kp_id), 0) + 1,
+    kp_name: name,
+    subject,
+  }
+  points.push(point)
+  save()
+  return point
+}
+
+function subjectOfMistake(item: Mistake): string | undefined {
+  const first = item.kp_ids[0]
+  return knowledgePoints().find((point) => point.kp_id === first)?.subject
 }
 
 export async function getMistake(wrongId: string): Promise<Mistake> {

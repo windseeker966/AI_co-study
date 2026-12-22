@@ -215,6 +215,19 @@ export interface Mistake {
   attempts?: Attempt[]
 }
 
+export interface KnowledgePoint {
+  kp_id: number
+  kp_name: string
+  subject: string
+}
+
+export interface KnowledgePointPage {
+  items: KnowledgePoint[]
+  total: number
+  page: number
+  page_size: number
+}
+
 export interface MistakePage {
   items: Mistake[]
   total: number

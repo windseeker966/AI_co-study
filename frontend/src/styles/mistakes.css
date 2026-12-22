@@ -98,6 +98,12 @@
   text-overflow: ellipsis;
 }
 
+.mistakes-table .mistake-points {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .mistakes-table-footer {
   margin-top: auto;
   padding: 0 12px 12px;

@@ -3,6 +3,7 @@ import type {
   DocChunk,
   DocumentItem,
   Goal,
+  KnowledgePoint,
   MasteryRow,
   Message,
   Mistake,
@@ -27,6 +28,8 @@ export interface MockState {
   report: ProfileReport
   mastery: MasteryRow[]
   mistakes: Mistake[]
+  /** 旧版本本地数据可能没有该字段，读取时由 mock 接口按掌握度与错题补齐 */
+  knowledgePoints?: KnowledgePoint[]
   goals: Goal[]
   plans: PlanDetail[]
   files: Record<string, string>

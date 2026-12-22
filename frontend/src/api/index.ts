@@ -42,6 +42,8 @@ export const patchAdaptation = api.patchAdaptation
 
 export const listMistakes = api.listMistakes
 export const getMistake = api.getMistake
+export const listKnowledgePoints = api.listKnowledgePoints
+export const createKnowledgePoint = api.createKnowledgePoint
 export const getMistakeStats = api.getMistakeStats
 export const submitAttempt = api.submitAttempt
 export const correctLatestAttempt = api.correctLatestAttempt

@@ -109,15 +109,18 @@ def evaluate(wrong, answer):
         ], "仅核对最终答案，请人工复核步骤。"
 
 
+def with_points(db, row):
+    points = db.execute(
+        "SELECT x.kp_id,k.kp_name FROM wrong_question_kp x JOIN knowledge_point k USING(kp_id) WHERE x.wrong_id=? ORDER BY x.rowid",
+        (row["wrong_id"],),
+    ).fetchall()
+    row["kp_ids"] = [r[0] for r in points]
+    row["kp_names"] = [r[1] for r in points]
+    return row
+
+
 def obj(db, wrong_id, attempts=False):
-    row = owned(db, "wrong_question", "wrong_id", wrong_id)
-    row["kp_ids"] = [
-        r[0]
-        for r in db.execute(
-            "SELECT kp_id FROM wrong_question_kp WHERE wrong_id=? ORDER BY rowid",
-            (wrong_id,),
-        )
-    ]
+    row = with_points(db, owned(db, "wrong_question", "wrong_id", wrong_id))
     if attempts:
         row["attempts"] = [
             dict(r, is_correct=bool(r["is_correct"]))
@@ -217,17 +220,7 @@ def listing(
             + " LIMIT ? OFFSET ?",
             (*args, page_size, (page - 1) * page_size),
         ).fetchall()
-        items = []
-        for r in rows:
-            item = dict(r)
-            item["kp_ids"] = [
-                x[0]
-                for x in db.execute(
-                    "SELECT kp_id FROM wrong_question_kp WHERE wrong_id=? ORDER BY rowid",
-                    (r["wrong_id"],),
-                )
-            ]
-            items.append(item)
+        items = [with_points(db, dict(r)) for r in rows]
     return {"items": items, "total": total, "page": page, "page_size": page_size}
 
 

@@ -8,6 +8,8 @@ import type {
   Explanation,
   Goal,
   GradingResult,
+  KnowledgePoint,
+  KnowledgePointPage,
   MasteryPage,
   MessagePage,
   Mistake,
@@ -245,6 +247,19 @@ export function listMistakes(params: {
   page_size?: number
 }): Promise<MistakePage> {
   return request(`/mistakes${query(params)}`)
+}
+
+export function listKnowledgePoints(
+  params: { subject?: string; page?: number; page_size?: number } = {},
+): Promise<KnowledgePointPage> {
+  return request(`/knowledge-points${query(params)}`)
+}
+
+export function createKnowledgePoint(input: {
+  subject: string
+  kp_name: string
+}): Promise<KnowledgePoint> {
+  return request('/knowledge-points', { method: 'POST', body: JSON.stringify(input) })
 }
 
 export function getMistake(wrongId: string): Promise<Mistake> {

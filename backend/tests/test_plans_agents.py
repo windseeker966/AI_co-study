@@ -206,3 +206,16 @@ def test_mistake_patch_rejects_unknown_fields(client):
     result = client.patch(f"/api/mistakes/{wid}", json={"foo": 1})
     assert result.status_code == 422
     assert result.json()["code"] == "E_VALIDATION"
+
+
+def test_mistake_list_returns_kp_names(client):
+    kp = client.post(
+        "/api/knowledge-points", json={"subject": "数学", "kp_name": "一元二次方程"}
+    ).json()["kp_id"]
+    wid = client.post(
+        "/api/mistakes", json={"question_text": "x^2-5x+6=0", "kp_ids": [kp]}
+    ).json()["wrong_id"]
+    item = client.get("/api/mistakes").json()["items"][0]
+    assert item["kp_ids"] == [kp] and item["kp_names"] == ["一元二次方程"]
+    assert client.get(f"/api/mistakes/{wid}").json()["kp_names"] == ["一元二次方程"]
+    assert client.get(f"/api/mistakes?kp_id={kp}").json()["total"] == 1
