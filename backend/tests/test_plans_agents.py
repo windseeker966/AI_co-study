@@ -143,3 +143,26 @@ def test_agent_patch_accepts_full_page_payload(client):
 def test_agent_list_marks_current(client):
     items = client.get("/api/agents").json()["items"]
     assert [i["agent_id"] for i in items if i["is_current"]] == ["agt_default"]
+
+
+def test_agent_partial_model_params_keep_others(client):
+    agent_id = client.post(
+        "/api/agents",
+        json={
+            "agent_name": "追问老师",
+            "tpl_id": "tpl_socratic",
+            "model_params": {"temperature": 0.9, "max_tokens": 777},
+        },
+    ).json()["agent_id"]
+    result = client.patch(
+        f"/api/agents/{agent_id}", json={"model_params": {"temperature": 0.2}}
+    )
+    assert result.status_code == 200, result.text
+    assert result.json()["model_params"] == {"temperature": 0.2, "max_tokens": 777}
+    with connect_database() as db:
+        db.execute(
+            "UPDATE agent SET model_param=? WHERE agent_id=?",
+            ('{"temperature": 0.2}', agent_id),
+        )
+    agent = client.get(f"/api/agents/{agent_id}").json()
+    assert agent["model_params"]["max_tokens"] == 2048

@@ -154,6 +154,7 @@ from fastapi import HTTPException, Request
 
 from app.config import get_settings
 from app.services import ai
+from app.services.agents import model_params
 from app.services.context import agent_for, prompt, retrieve, save_turn
 
 
@@ -244,7 +245,7 @@ def send(session_id: str, body: MessageCreate, request: Request):
                 yield event("delta", text=prefix)
             reason = "stop"
             async for part in pieces(
-                ai.stream_chat(messages, json.loads(agent["model_param"]))
+                ai.stream_chat(messages, model_params(agent["model_param"]))
             ):
                 if part is None:
                     yield ": heartbeat\n\n"

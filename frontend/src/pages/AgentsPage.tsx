@@ -48,8 +48,8 @@ function toDraft(agent: Agent): Draft {
     agent_name: agent.agent_name,
     tpl_id: agent.tpl_id,
     prompt: agent.prompt,
-    temperature: agent.model_params.temperature,
-    max_tokens: agent.model_params.max_tokens,
+    temperature: agent.model_params?.temperature ?? 0.7,
+    max_tokens: agent.model_params?.max_tokens ?? 2048,
     enabled: agent.enabled,
     built_in: agent.built_in,
   }

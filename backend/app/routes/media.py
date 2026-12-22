@@ -1,6 +1,5 @@
 import base64
 import io
-import json
 import wave
 from pathlib import Path
 
@@ -15,6 +14,7 @@ from pydantic import BaseModel, Field
 from app.config import get_settings
 from app.services import ai
 from app.services.common import fail, identifier, owned
+from app.services.agents import model_params
 from app.services.context import agent_for, prompt, retrieve, save_turn
 from app.services.database import connect_database, get_student_id
 
@@ -298,7 +298,7 @@ def explain(body: Explain):
     )
     answer = prefix + ai.chat(
         [prompt(agent, refs), {"role": "user", "content": text}],
-        json.loads(agent["model_param"]),
+        model_params(agent["model_param"]),
         timeout=90,
     )
     if len(answer) > 4000:

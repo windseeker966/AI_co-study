@@ -4,7 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.services.agents import agent_object
+from app.services.agents import agent_object, model_params
 from app.services.common import fail, identifier, owned, update_fields
 from app.services.database import connect_database, get_student_id
 
@@ -160,7 +160,9 @@ def patch_agent(agent_id: str, body: AgentPatch):
                     (get_student_id(), agent_id),
                 )
         if "model_params" in values:
-            values["model_param"] = json.dumps(values.pop("model_params"))
+            # 只提交部分参数时保留其余参数，不让未提交的键丢失
+            merged = {**model_params(old["model_param"]), **values.pop("model_params")}
+            values["model_param"] = json.dumps(merged)
         update_fields(db, "agent", "agent_id", agent_id, values)
         return agent_object(owned(db, "agent", "agent_id", agent_id))
 

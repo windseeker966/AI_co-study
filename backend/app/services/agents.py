@@ -41,10 +41,16 @@ def seed_agents():
         )
 
 
+def model_params(raw):
+    """Stored params merged over defaults so a missing key never reaches the model."""
+    stored = json.loads(raw or "{}") if isinstance(raw, str) else dict(raw or {})
+    return {**DEFAULT_PARAMS, **stored}
+
+
 def agent_object(row):
     data = dict(row)
     data.pop("stu_id", None)
-    data["model_params"] = json.loads(data.pop("model_param") or "{}")
+    data["model_params"] = model_params(data.pop("model_param"))
     data["enabled"] = bool(data.pop("enable_state"))
     data["built_in"] = bool(data["built_in"])
     return data
