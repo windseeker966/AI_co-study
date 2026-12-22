@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
+  addTask,
   createGoal,
   createPlan,
   deletePlan,
+  deleteTask,
   errorMessage,
   generatePlan,
   getPlan,
@@ -156,6 +158,15 @@ export function PlansPage() {
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
+  /* 任务编辑：editingTask 为 null 且 taskFormOpen 时为追加 */
+  const [taskFormOpen, setTaskFormOpen] = useState(false)
+  const [editingTask, setEditingTask] = useState<Task | null>(null)
+  const [taskForm, setTaskForm] = useState({ task_text: '', due_date: '', duration_min: 30 })
+  const [taskFormError, setTaskFormError] = useState<string | null>(null)
+  const [taskSaving, setTaskSaving] = useState(false)
+  const [taskToDelete, setTaskToDelete] = useState<Task | null>(null)
+  const [taskDeleting, setTaskDeleting] = useState(false)
+
   const load = useCallback(async (preferred?: string) => {
     setLoading(true)
     setError(null)
@@ -244,6 +255,82 @@ export function PlansPage() {
       toast.show(errorMessage(exception))
     } finally {
       setTaskBusyId(null)
+    }
+  }
+
+  function openTaskForm(task: Task | null) {
+    const phase = activePhase
+    const fallbackDate =
+      phase && todayStr() >= phase.start_date && todayStr() <= phase.end_date
+        ? todayStr()
+        : (phase?.start_date ?? todayStr())
+    setEditingTask(task)
+    setTaskForm({
+      task_text: task?.task_text ?? '',
+      due_date: task?.due_date ?? fallbackDate,
+      duration_min: task?.duration_min ?? 30,
+    })
+    setTaskFormError(null)
+    setTaskFormOpen(true)
+  }
+
+  async function saveTask() {
+    if (!detail || !activePhase || taskSaving) return
+    const text = taskForm.task_text.trim()
+    if (!text) return setTaskFormError('请填写任务内容')
+    if (Array.from(text).length > 200) return setTaskFormError('任务内容不能超过 200 字')
+    if (!taskForm.due_date) return setTaskFormError('请选择截止日期')
+    if (taskForm.due_date < activePhase.start_date || taskForm.due_date > activePhase.end_date) {
+      return setTaskFormError(
+        `截止日期需在本阶段 ${activePhase.start_date} 至 ${activePhase.end_date} 之间`,
+      )
+    }
+    if (taskForm.duration_min < 15 || taskForm.duration_min > 60) {
+      return setTaskFormError('预计时长需在 15 至 60 分钟之间')
+    }
+    setTaskSaving(true)
+    setTaskFormError(null)
+    try {
+      if (editingTask) {
+        const patch: Parameters<typeof updateTask>[1] = {}
+        if (text !== editingTask.task_text) patch.task_text = text
+        if (taskForm.due_date !== editingTask.due_date) patch.due_date = taskForm.due_date
+        if (taskForm.duration_min !== editingTask.duration_min) {
+          patch.duration_min = taskForm.duration_min
+        }
+        if (Object.keys(patch).length) await updateTask(editingTask.task_id, patch)
+      } else {
+        await addTask(detail.plan_id, {
+          task_text: text,
+          due_date: taskForm.due_date,
+          duration_min: taskForm.duration_min,
+          phase_no: activePhase.phase_no,
+        })
+      }
+      setTaskFormOpen(false)
+      setDetailVersion((value) => value + 1)
+      await refreshPlans()
+      toast.show(editingTask ? '任务已更新' : '任务已添加')
+    } catch (exception) {
+      setTaskFormError(errorMessage(exception))
+    } finally {
+      setTaskSaving(false)
+    }
+  }
+
+  async function confirmDeleteTask() {
+    if (!taskToDelete) return
+    setTaskDeleting(true)
+    try {
+      await deleteTask(taskToDelete.task_id)
+      setTaskToDelete(null)
+      setDetailVersion((value) => value + 1)
+      await refreshPlans()
+      toast.show('任务已删除')
+    } catch (exception) {
+      toast.show(errorMessage(exception))
+    } finally {
+      setTaskDeleting(false)
     }
   }
 
@@ -557,9 +644,36 @@ export function PlansPage() {
                                 {TASK_META[task.task_state].label}
                               </Badge>
                             </span>
+                            <span className="task-actions">
+                              <button
+                                type="button"
+                                className="icon-button"
+                                onClick={() => openTaskForm(task)}
+                                aria-label={`编辑任务：${task.task_text}`}
+                                title="编辑任务"
+                                disabled={Boolean(taskBusyId)}
+                              >
+                                <Icon name="pencil" size={14} />
+                              </button>
+                              <button
+                                type="button"
+                                className="icon-button"
+                                onClick={() => setTaskToDelete(task)}
+                                aria-label={`删除任务：${task.task_text}`}
+                                title="删除任务"
+                                disabled={Boolean(taskBusyId)}
+                              >
+                                <Icon name="trash" size={14} />
+                              </button>
+                            </span>
                           </div>
                         ))
                       )}
+                    </div>
+                    <div className="task-add-row">
+                      <Button variant="text" size="sm" icon="plus" onClick={() => openTaskForm(null)}>
+                        在本阶段添加任务
+                      </Button>
                     </div>
                   </>
                 ) : (
@@ -593,7 +707,7 @@ export function PlansPage() {
                   </Button>
                 </div>
 
-                <div className="plan-footnote">勾选任务即打卡；再次点击取消，进度回退。</div>
+                <div className="plan-footnote">勾选任务即打卡；再次点击取消，进度回退。可编辑或删除单个任务，也可在阶段内追加任务。</div>
               </div>
 
               <div className="plan-detail__footer">
@@ -957,6 +1071,89 @@ export function PlansPage() {
           </div>
         </div>
       </Dialog>
+
+      <Dialog
+        open={taskFormOpen}
+        title={editingTask ? '编辑任务' : `添加任务 · ${activePhase ? phaseTitle(activePhase.phase_name) : ''}`}
+        onClose={() => {
+          if (!taskSaving) setTaskFormOpen(false)
+        }}
+        footer={
+          <>
+            <Button
+              variant="secondary"
+              onClick={() => setTaskFormOpen(false)}
+              disabled={taskSaving}
+              autoFocus
+            >
+              取消
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() => void saveTask()}
+              loading={taskSaving}
+              loadingText="保存中…"
+            >
+              保存
+            </Button>
+          </>
+        }
+      >
+        <div className="stack">
+          {taskFormError && <InlineError message={taskFormError} />}
+          <Field
+            label="任务内容"
+            htmlFor="task-text"
+            aside={<span className="char-count">{Array.from(taskForm.task_text).length} / 200</span>}
+          >
+            <Textarea
+              id="task-text"
+              value={taskForm.task_text}
+              onChange={(event) => setTaskForm({ ...taskForm, task_text: event.target.value })}
+              rows={3}
+              placeholder="例如：完成 10 道一元二次方程练习"
+            />
+          </Field>
+          <div className="row" style={{ gap: 12, alignItems: 'flex-start' }}>
+            <Field label="截止日期" htmlFor="task-date">
+              <Input
+                id="task-date"
+                type="date"
+                value={taskForm.due_date}
+                min={activePhase?.start_date}
+                max={activePhase?.end_date}
+                onChange={(event) => setTaskForm({ ...taskForm, due_date: event.target.value })}
+              />
+            </Field>
+            <Field label="预计时长（分钟）" htmlFor="task-duration" hint="15 至 60 分钟">
+              <Input
+                id="task-duration"
+                type="number"
+                min={15}
+                max={60}
+                step={5}
+                value={taskForm.duration_min}
+                onChange={(event) =>
+                  setTaskForm({ ...taskForm, duration_min: Number(event.target.value) })
+                }
+                style={{ width: 120 }}
+              />
+            </Field>
+          </div>
+        </div>
+      </Dialog>
+
+      <ConfirmDialog
+        open={Boolean(taskToDelete)}
+        title="删除任务"
+        danger
+        confirmText="删除"
+        loading={taskDeleting}
+        onClose={() => setTaskToDelete(null)}
+        onConfirm={() => void confirmDeleteTask()}
+      >
+        删除“<strong>{taskToDelete?.task_text}</strong>”会同时删除它的打卡记录，计划进度将重新计算。
+      </ConfirmDialog>
 
       <ConfirmDialog
         open={deleteOpen}

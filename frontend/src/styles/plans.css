@@ -207,7 +207,7 @@
 
 .task-row {
   display: grid;
-  grid-template-columns: 24px minmax(0, 1fr) 72px 64px 76px;
+  grid-template-columns: 24px minmax(0, 1fr) 72px 64px 76px 60px;
   gap: 10px;
   align-items: center;
   min-height: 48px;
@@ -357,11 +357,21 @@
   }
 
   .task-row {
-    grid-template-columns: 24px minmax(0, 1fr) 64px 58px 70px;
+    grid-template-columns: 24px minmax(0, 1fr) 64px 58px 70px 60px;
     gap: 8px;
   }
 
   .phase-tab {
     padding: 0 16px;
   }
+}
+
+.task-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 2px;
+}
+
+.task-add-row {
+  padding: 6px 0 2px;
 }
