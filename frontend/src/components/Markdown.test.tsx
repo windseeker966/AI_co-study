@@ -27,4 +27,24 @@ describe('Markdown', () => {
     const { container } = render(<Markdown>{'<img src=x onerror="alert(1)">'}</Markdown>)
     expect(container.querySelector('img')).toBeNull()
   })
+
+  it('渲染 $、$$ 与 \\(...\\)、\\[...\\] 定界符的 LaTeX 公式', () => {
+    const { container } = render(
+      <Markdown>{'行内 $a^2+b^2=c^2$ 与 \\(x_1\\)\n\n\\[C=\\{I_0, I_1, \\cdots\\}\\]'}</Markdown>,
+    )
+    expect(container.querySelectorAll('.katex').length).toBeGreaterThanOrEqual(3)
+    expect(container.querySelector('.katex-display')).not.toBeNull()
+    expect(container.querySelector('.katex-html')?.textContent).not.toContain('\\cdots')
+    expect(container.textContent).not.toContain('\\(')
+  })
+
+  it('代码块和行内代码中的公式定界符保持原样', () => {
+    const { container } = render(
+      <Markdown>{'`\\(x\\)`\n\n```\n\\[y\\]\n```'}</Markdown>,
+    )
+    const code = Array.from(container.querySelectorAll('code')).map((node) => node.textContent)
+    expect(code).toContain('\\(x\\)')
+    expect(code.some((text) => text?.includes('\\[y\\]'))).toBe(true)
+    expect(container.querySelector('.katex')).toBeNull()
+  })
 })
