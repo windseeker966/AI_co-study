@@ -107,7 +107,7 @@ export function ProfilePage() {
     setToggling(true)
     try {
       await setProfileSwitch(next)
-      toast.show(next ? '画像采集已开启' : '画像采集已关闭，已有报告保留可查')
+      toast.show(next ? '画像采集已开启' : '画像采集已关闭，已有数据保留，重新开启后可查看报告')
       await load()
     } catch (exception) {
       toast.show(errorMessage(exception))
@@ -187,7 +187,7 @@ export function ProfilePage() {
           <div>
             <div className="profile-off-card__title">画像未开启</div>
             <p className="aux">
-              开启后即可查看总体掌握度、薄弱知识点与学习建议。关闭后不再新增行为记录，已有画像与报告仍可查询。
+              开启后即可查看总体掌握度、薄弱知识点与学习建议。关闭期间不新增行为记录，也不展示报告；已有数据会保留，重新开启后可继续查看，如需删除可使用下方“清除画像”。
             </p>
           </div>
         </section>
@@ -368,20 +368,20 @@ export function ProfilePage() {
 
             </div>
           )}
-
-          <div className="profile-danger">
-            <div>
-              <strong>危险操作</strong>
-              <div className="aux">
-                清除画像与掌握度记录（需二次确认，不影响会话、错题与计划）。
-              </div>
-            </div>
-            <Button variant="danger" onClick={() => setClearOpen(true)}>
-              清除画像
-            </Button>
-          </div>
         </>
       )}
+
+      <div className="profile-danger">
+        <div>
+          <strong>危险操作</strong>
+          <div className="aux">
+            清除画像与掌握度记录（需二次确认，不影响会话、错题与计划）。
+          </div>
+        </div>
+        <Button variant="danger" onClick={() => setClearOpen(true)}>
+          清除画像
+        </Button>
+      </div>
 
       <ConfirmDialog
         open={clearOpen}
