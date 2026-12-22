@@ -29,6 +29,7 @@ class AgentCreate(BaseModel):
 class AgentPatch(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     agent_name: Name | None = None
+    tpl_id: str | None = None
     prompt: str | None = Field(default=None, max_length=2000)
     model_params: Params | None = None
     enabled: bool | None = None
@@ -141,6 +142,13 @@ def patch_agent(agent_id: str, body: AgentPatch):
             fail("E_VALIDATION", "修改字段不能为 null", 422)
         if "agent_name" in values:
             values["agent_name"] = unique_name(db, values["agent_name"], agent_id)
+        if "tpl_id" in values and (
+            db.execute(
+                "SELECT 1 FROM persona_template WHERE tpl_id=?", (values["tpl_id"],)
+            ).fetchone()
+            is None
+        ):
+            fail("E_NOT_FOUND", "人格模板不存在", 404)
         if "enabled" in values:
             values["enable_state"] = int(values.pop("enabled"))
             if not values["enable_state"] and old["built_in"]:

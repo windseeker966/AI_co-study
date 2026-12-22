@@ -115,3 +115,26 @@ def test_document_upload_and_chunk_preview(client, monkeypatch):
     assert doc["doc_state"] == "indexed"
     assert client.get(f"/api/documents/{doc['doc_id']}/chunks").json()["total"] == 1
     assert client.delete(f"/api/documents/{doc['doc_id']}").status_code == 204
+
+
+def test_agent_patch_accepts_full_page_payload(client):
+    agent_id = client.post(
+        "/api/agents", json={"agent_name": "错题教练", "tpl_id": "tpl_strict"}
+    ).json()["agent_id"]
+    result = client.patch(
+        f"/api/agents/{agent_id}",
+        json={
+            "agent_name": "错题教练",
+            "tpl_id": "tpl_socratic",
+            "prompt": "首行写【督学】",
+            "model_params": {"temperature": 0.3, "max_tokens": 1024},
+            "enabled": False,
+        },
+    )
+    assert result.status_code == 200, result.text
+    body = result.json()
+    assert body["tpl_id"] == "tpl_socratic"
+    assert body["prompt"] == "首行写【督学】"
+    assert body["enabled"] is False
+    missing = client.patch(f"/api/agents/{agent_id}", json={"tpl_id": "tpl_none"})
+    assert missing.status_code == 404
