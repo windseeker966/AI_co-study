@@ -3,7 +3,7 @@ import wave
 
 import httpx
 import pytest
-from PIL import Image
+from PIL import Image, ImageDraw
 
 from app.config import get_settings
 from app.services import ai
@@ -78,10 +78,15 @@ def test_image(client, model, monkeypatch):
 
     monkeypatch.setattr(httpx, "post", post)
     f = io.BytesIO()
-    Image.new("RGB", (2300, 50)).save(f, "PNG")
-    img = client.post(
+    # 纯色图会被“图片无内容”校验拒绝，用铺满画布的边框保留完整尺寸
+    canvas = Image.new("RGB", (2300, 50), "white")
+    ImageDraw.Draw(canvas).rectangle((0, 0, 2299, 49), outline="black", width=5)
+    canvas.save(f, "PNG")
+    response = client.post(
         "/api/vision/images", files={"file": ("x.png", f.getvalue())}
-    ).json()
+    )
+    assert response.status_code == 201, response.text
+    img = response.json()
     assert img["width"] == 2048
     assert client.get("/api/files/" + img["image_file"]).content == f.getvalue()
     for _ in range(2):
