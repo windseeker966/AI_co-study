@@ -124,6 +124,7 @@ export function AgentsPage() {
   }, [load])
 
   const currentAgent = agents.find((agent) => agent.agent_id === selectedId)
+  const isCurrent = Boolean(currentAgent) && currentAgent?.agent_id === currentId
   const selectedTemplate = templates.find((template) => template.tpl_id === draft?.tpl_id)
   const isNew = draft?.agent_id === null
 
@@ -277,9 +278,6 @@ export function AgentsPage() {
     try {
       await setCurrentAgent(draft.agent_id)
       setCurrentId(draft.agent_id)
-      setAgents((previous) =>
-        previous.map((agent) => ({ ...agent, is_current: agent.agent_id === draft.agent_id })),
-      )
       toast.show('已设为当前智能体')
     } catch (error) {
       setServerError(errorMessage(error))
@@ -361,7 +359,7 @@ export function AgentsPage() {
           <div className="chat-pane__header">
             <span className="chat-pane__title">{isNew ? '新建智能体' : '编辑智能体'}</span>
             {!isNew && currentAgent && (
-              <span className="aux">{currentAgent.is_current ? '当前生效' : '未设为当前'}</span>
+              <span className="aux">{isCurrent ? '当前生效' : '未设为当前'}</span>
             )}
           </div>
           {draft ? (
@@ -466,7 +464,7 @@ export function AgentsPage() {
                       删除智能体
                     </Button>
                   )}
-                  {!isNew && !currentAgent?.is_current && (
+                  {!isNew && !isCurrent && (
                     <Button
                       variant="secondary"
                       onClick={() => void makeCurrent()}

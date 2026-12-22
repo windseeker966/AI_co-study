@@ -138,3 +138,8 @@ def test_agent_patch_accepts_full_page_payload(client):
     assert body["enabled"] is False
     missing = client.patch(f"/api/agents/{agent_id}", json={"tpl_id": "tpl_none"})
     assert missing.status_code == 404
+
+
+def test_agent_list_marks_current(client):
+    items = client.get("/api/agents").json()["items"]
+    assert [i["agent_id"] for i in items if i["is_current"]] == ["agt_default"]

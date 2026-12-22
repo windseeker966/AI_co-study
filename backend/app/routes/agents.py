@@ -63,19 +63,20 @@ def personas():
 @router.get("/agents")
 def list_agents():
     with connect_database() as db:
-        return {
-            "items": [
-                agent_object(r)
-                for r in db.execute(
-                    "SELECT * FROM agent WHERE stu_id=? ORDER BY created_at,agent_id",
-                    (get_student_id(),),
-                )
-            ],
-            "current_agent_id": db.execute(
-                "SELECT current_agent_id FROM student WHERE stu_id=?",
+        current = db.execute(
+            "SELECT current_agent_id FROM student WHERE stu_id=?",
+            (get_student_id(),),
+        ).fetchone()[0]
+        items = [
+            agent_object(r)
+            for r in db.execute(
+                "SELECT * FROM agent WHERE stu_id=? ORDER BY created_at,agent_id",
                 (get_student_id(),),
-            ).fetchone()[0],
-        }
+            )
+        ]
+        for item in items:
+            item["is_current"] = item["agent_id"] == current
+        return {"items": items, "current_agent_id": current}
 
 
 @router.post("/agents", status_code=201)
