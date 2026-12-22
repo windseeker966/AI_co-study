@@ -106,7 +106,9 @@ def test_image(client, model, monkeypatch):
 
 
 def test_rag(client, model, monkeypatch):
-    r = client.post("/api/documents", files={"file": ("x.md", "函数" * 1600)})
+    # 使用互不重复的正文，避免内容重复的块被检索去重后只剩 1 条引用
+    content = "".join(chr(0x4E00 + (index * 7) % 2000) for index in range(1600))
+    r = client.post("/api/documents", files={"file": ("x.md", content)})
     did = r.json()["doc_id"]
     sid = client.post("/api/sessions", json={}).json()["session_id"]
     url = f"/api/sessions/{sid}/messages"
