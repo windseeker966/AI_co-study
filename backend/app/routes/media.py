@@ -17,6 +17,7 @@ from app.services.common import fail, identifier, owned
 from app.services.agents import model_params
 from app.services.context import agent_for, prompt, retrieve, save_turn
 from app.services.database import connect_database, get_student_id
+from app.services.files import cleanup_expired_images
 
 router = APIRouter(tags=["语音与识图"])
 
@@ -201,6 +202,10 @@ def upload(file: UploadFile):
         path.unlink(missing_ok=True)
         path.with_suffix(".jpg").unlink(missing_ok=True)
         raise
+    try:
+        cleanup_expired_images()
+    except Exception:
+        pass  # 清理失败不影响本次上传，下次启动时会再清理
     return dict(image_file=fid, width=img.width, height=img.height)
 
 

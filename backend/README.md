@@ -27,6 +27,8 @@ uvicorn app.main:app --reload或python -m uvicorn app.main:app --reload（AI给�
 
 可通过 `AI_STUDY_DATA_DIR`、`AI_STUDY_STUDENT_NAME` 和 `AI_STUDY_STUDENT_ID` 设置本地配置。
 
+识图原图默认保留 30 天，可通过 `AI_STUDY_IMAGE_RETENTION_DAYS` 调整（0 表示不清理）；后端在启动和上传新题图时清理过期原图，已收录为错题的题图不清理。
+
 可以设置 `AI_STUDY_PROXY_URL` 指向本机 OpenAI 兼容代理。代理需要实现 `/chat/completions`、`/embeddings`、`/audio/transcriptions` 等相应接口。若代理不需要本地访问令牌，`AI_STUDY_PROXY_API_KEY` 留空即可；若代理要求令牌，可填写该项。代理中的上游服务密钥由用户自行管理，后端不需要保存上游密钥。
 
 ## 已实现接口

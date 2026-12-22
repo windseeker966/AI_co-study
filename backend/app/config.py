@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     ocr_model: str = ""
     ocr_api_key: str = ""
     request_timeout: float = 60
+    # 识图原图保留天数（NFR-E-04），启动及上传新图时清理过期原图；0 表示不清理
+    image_retention_days: int = 30
 
     @property
     def database_path(self) -> Path:

@@ -15,11 +15,13 @@ from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 from sqlite3 import IntegrityError
 from app.services.database import initialize_database
+from app.services.files import cleanup_expired_images
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     initialize_database()
+    cleanup_expired_images()
     yield
 
 
