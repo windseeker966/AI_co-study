@@ -9,6 +9,7 @@ import {
 } from '../api'
 import type { Citation, Formula, Recognition, VisionUpload } from '../api'
 import { Icon } from '../components/Icon'
+import { Markdown } from '../components/Markdown'
 import { ConfirmDialog, Dialog } from '../components/Dialog'
 import { useToast } from '../components/Toast'
 import { Button, InlineError, SkeletonLines, Textarea } from '../components/ui'
@@ -578,25 +579,16 @@ export function VisionPage() {
   )
 }
 
-function ExplanationBody({ text }: { text: string }) {
-  const sections = text
-    .split(/\n+/)
-    .map((line) => {
-      const match = /^\*\*(.+?)\*\*[：:]\s*(.*)$/.exec(line.trim())
-      return match ? { label: match[1], value: match[2] } : null
-    })
-    .filter((item): item is { label: string; value: string } => Boolean(item))
-  if (!sections.length) {
-    return <div className="vision-explanation__text">{text}</div>
-  }
+export function normalizeExplanation(text: string): string {
+  return text
+    .replace(/\r\n/g, '\n')
+    .replace(/\n+(?=\s*(?:#{1,6}\s|\*\*[^*\n]+\*\*\s*[：:]))/g, '\n\n')
+}
+
+export function ExplanationBody({ text }: { text: string }) {
   return (
-    <div className="explain-list">
-      {sections.map((section) => (
-        <div className="explain-row" key={section.label}>
-          <span className="explain-row__label">{section.label}</span>
-          <span className="explain-row__value">{section.value}</span>
-        </div>
-      ))}
+    <div className="vision-explanation__text">
+      <Markdown>{normalizeExplanation(text)}</Markdown>
     </div>
   )
 }
