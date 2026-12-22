@@ -30,8 +30,10 @@ def read_upload(file, limit):
         data = file.file.read(limit * 1024**2 + 1)
     finally:
         file.file.close()
-    if not data or len(data) > limit * 1024**2:
-        fail("E_FILE_SIZE", f"文件为空或超过{limit}MB")
+    if not data:
+        fail("E_FILE_SIZE", "文件为空")
+    if len(data) > limit * 1024**2:
+        fail("E_FILE_SIZE", f"文件超过{limit}MB")
     return data
 
 

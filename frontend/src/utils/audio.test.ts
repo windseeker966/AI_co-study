@@ -92,17 +92,32 @@ describe('blobToWav', () => {
     expect(view.getInt16(46, true)).toBe(-0x8000)
   })
 
-  it('多于 2 个声道时只保留前 2 个，并交错写入', async () => {
-    const left = new Float32Array([1, 0])
-    const right = new Float32Array([-1, 0])
-    const extra = new Float32Array([0.5, 0.5])
-    stubAudioContext(() => Promise.resolve(fakeAudioBuffer([left, right, extra], 8000)))
+  it('多声道混合为单声道并降采样到 16kHz', async () => {
+    const frames = 4800
+    const left = new Float32Array(frames).fill(0.5)
+    const right = new Float32Array(frames).fill(-0.25)
+    stubAudioContext(() => Promise.resolve(fakeAudioBuffer([left, right], 48000)))
 
     const view = await readBlob((await blobToWav(inputBlob()))!)
-    expect(view.getUint16(22, true)).toBe(2)
-    expect(view.getUint16(32, true)).toBe(4)
-    expect(view.byteLength).toBe(44 + 2 * 2 * 2)
-    expect(view.getInt16(44, true)).toBe(0x7fff) // 第 1 帧左声道
-    expect(view.getInt16(46, true)).toBe(-0x8000) // 第 1 帧右声道
+    expect(view.getUint16(22, true)).toBe(1)
+    expect(view.getUint32(24, true)).toBe(16000)
+    expect(view.getUint32(28, true)).toBe(16000 * 2)
+    expect(view.byteLength).toBe(44 + 1600 * 2)
+    // 两声道平均值为 0.125
+    expect(view.getInt16(44, true)).toBe(Math.trunc(0x7fff * 0.125))
+  })
+
+  it('60 秒 48kHz 立体声录音转换后远小于后端 5MB 上限', async () => {
+    const sampleRate = 48000
+    const length = sampleRate * 61
+    stubAudioContext(() =>
+      Promise.resolve(
+        fakeAudioBuffer([new Float32Array(length), new Float32Array(length)], sampleRate),
+      ),
+    )
+
+    const wav = (await blobToWav(inputBlob()))!
+    expect(wav.size).toBe(44 + 16000 * 60 * 2)
+    expect(wav.size).toBeLessThan(5 * 1024 * 1024)
   })
 })

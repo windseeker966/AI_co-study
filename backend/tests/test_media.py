@@ -53,6 +53,15 @@ def test_voice(client, model, monkeypatch, tmp_path):
         assert not db.execute("SELECT * FROM stored_file").fetchall()
 
 
+def test_asr_rejects_empty_and_oversize_with_distinct_messages(client):
+    r = client.post("/api/asr", files={"file": ("empty.wav", b"")})
+    assert r.status_code == 400
+    assert r.json() == {"code": "E_FILE_SIZE", "message": "文件为空"}
+    r = client.post("/api/asr", files={"file": ("big.wav", b"0" * (5 * 1024**2 + 1))})
+    assert r.status_code == 400
+    assert r.json() == {"code": "E_FILE_SIZE", "message": "文件超过5MB"}
+
+
 def test_image(client, model, monkeypatch):
     c = get_settings()
     c.ocr_api_key = c.ocr_model = "test"

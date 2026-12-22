@@ -47,7 +47,7 @@ import {
 import { usePageMeta } from '../layout/pageMeta'
 import { cx } from '../utils/cx'
 import { blobToWav } from '../utils/audio'
-import { localDateTime, relativeTime, voiceSummary } from '../utils/format'
+import { formatBytes, localDateTime, relativeTime, voiceSummary } from '../utils/format'
 
 const SAMPLE_QUESTIONS = [
   '红黑树插入后为什么要旋转？',
@@ -513,10 +513,19 @@ export function ChatPage() {
   async function finishRecording() {
     const duration = Date.now() - recordStartedAt.current
     const raw = new Blob(recorderChunks.current, { type: recorderMime.current })
-    if (!raw.size) return
+    if (!raw.size) {
+      setComposerError('未录制到声音，请重新录音')
+      return
+    }
     /* 不同系统/浏览器的录音编码不同（WebM、MP4 等），统一转成 WAV 再上传 */
     const wav = await blobToWav(raw).catch(() => null)
     const blob = wav ?? raw
+    if (blob.size > 5 * 1024 * 1024) {
+      setComposerError(
+        `录音文件过大（${formatBytes(blob.size)}），超过 5MB 上限，请缩短录音后重试`,
+      )
+      return
+    }
     setTranscribing(true)
     try {
       const result = await transcribeAudio(blob, duration)
