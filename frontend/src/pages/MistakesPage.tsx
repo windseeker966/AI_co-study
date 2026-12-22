@@ -4,6 +4,7 @@ import {
   correctLatestAttempt,
   deleteMistake,
   errorMessage,
+  fileUrl,
   getMistake,
   getMistakeStats,
   listKnowledgePoints,
@@ -111,6 +112,7 @@ export function MistakesPage() {
   const [correcting, setCorrecting] = useState(false)
 
   const [editOpen, setEditOpen] = useState(false)
+  const [createOpen, setCreateOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
@@ -529,6 +531,9 @@ export function MistakesPage() {
           <Button variant="secondary" onClick={resetFilters} style={{ marginLeft: 'auto' }}>
             重置
           </Button>
+          <Button variant="primary" icon="plus" onClick={() => setCreateOpen(true)}>
+            录入错题
+          </Button>
         </div>
         {activeChips.length > 0 && (
           <div className="filter-chips">
@@ -603,15 +608,27 @@ export function MistakesPage() {
                     ) : (list?.items.length ?? 0) === 0 ? (
                       <tr>
                         <td colSpan={6}>
-                          <EmptyState
-                            title="没有符合条件的错题"
-                            hint="调整筛选条件，或重置后查看全部。"
-                            action={
-                              <Button variant="secondary" onClick={resetFilters}>
-                                重置筛选
-                              </Button>
-                            }
-                          />
+                          {activeChips.length === 0 ? (
+                            <EmptyState
+                              title="还没有错题"
+                              hint="可以在这里录入，也可以在对话回答或识图结果中点击“加入错题”。"
+                              action={
+                                <Button variant="primary" onClick={() => setCreateOpen(true)}>
+                                  录入错题
+                                </Button>
+                              }
+                            />
+                          ) : (
+                            <EmptyState
+                              title="没有符合条件的错题"
+                              hint="调整筛选条件，或重置后查看全部。"
+                              action={
+                                <Button variant="secondary" onClick={resetFilters}>
+                                  重置筛选
+                                </Button>
+                              }
+                            />
+                          )}
                         </td>
                       </tr>
                     ) : (
@@ -716,7 +733,15 @@ export function MistakesPage() {
                   <>
                     <div className="redo-question">{selected.question_text}</div>
                     {selected.question_image && (
-                      <div className="aux">本题附有题图，可在错题详情中查看。</div>
+                      <img
+                        className="redo-image"
+                        src={fileUrl(selected.question_image)}
+                        alt="题图"
+                        onError={(event) => {
+                          // 题图已过保留期或被删除时不显示破图
+                          event.currentTarget.style.display = 'none'
+                        }}
+                      />
                     )}
 
                     <div className="field">
@@ -826,6 +851,18 @@ export function MistakesPage() {
           </>
         )}
       </div>
+
+      <MistakeFormDialog
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        onSaved={(created, action) => {
+          setCreateOpen(false)
+          void Promise.all([loadStats(), loadList(), loadPoints()])
+          selectMistake(created.wrong_id)
+          setPanelVersion((value) => value + 1)
+          toast.show(action === 'merged' ? '已合并到已有错题' : '错题已录入')
+        }}
+      />
 
       <MistakeFormDialog
         open={editOpen}

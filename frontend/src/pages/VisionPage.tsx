@@ -11,6 +11,7 @@ import type { Citation, Formula, Recognition, VisionUpload } from '../api'
 import { Icon } from '../components/Icon'
 import { Markdown } from '../components/Markdown'
 import { ConfirmDialog, Dialog } from '../components/Dialog'
+import { MistakeFormDialog } from '../components/MistakeFormDialog'
 import { useToast } from '../components/Toast'
 import { Button, InlineError, SkeletonLines, Textarea } from '../components/ui'
 import { usePageMeta } from '../layout/pageMeta'
@@ -45,6 +46,7 @@ export function VisionPage() {
   const [fitMode, setFitMode] = useState<'fit' | 'actual'>('fit')
   const [pendingFile, setPendingFile] = useState<File | null>(null)
   const [citationDetail, setCitationDetail] = useState<Citation | null>(null)
+  const [mistakeOpen, setMistakeOpen] = useState(false)
 
   const fileInputRef = useRef<HTMLInputElement>(null)
   const explainRef = useRef<HTMLDivElement>(null)
@@ -496,6 +498,14 @@ export function VisionPage() {
                 <div className="vision-actions">
                   <Button
                     variant="secondary"
+                    onClick={() => setMistakeOpen(true)}
+                    disabled={!text.trim() || !image?.image_file}
+                    title="把识别出的题目和题图收录到错题本"
+                  >
+                    加入错题
+                  </Button>
+                  <Button
+                    variant="secondary"
                     onClick={() => void runExplain()}
                     disabled={!explanation || explaining}
                     loading={explaining}
@@ -519,6 +529,25 @@ export function VisionPage() {
           </div>
         </section>
       </div>
+
+      <MistakeFormDialog
+        open={mistakeOpen}
+        initial={{
+          question_text: text.trim(),
+          right_answer: explanation || null,
+          question_image: image?.image_file ?? null,
+        }}
+        sourceLabel={
+          explanation
+            ? '来自识图结果：题干为识别文字，标准答案预填为讲解内容，可按需修改。'
+            : '来自识图结果：题干为识别文字，可补充标准答案以便重做判分。'
+        }
+        onClose={() => setMistakeOpen(false)}
+        onSaved={(_mistake, action) => {
+          setMistakeOpen(false)
+          toast.show(action === 'merged' ? '已合并到已有错题' : '已加入错题本')
+        }}
+      />
 
       <ConfirmDialog
         open={Boolean(pendingFile)}

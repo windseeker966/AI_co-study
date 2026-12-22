@@ -269,6 +269,12 @@
   margin-top: 2px;
 }
 
+.msg__actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 2px;
+}
+
 .cite-ref {
   font-family: var(--font-mono);
   font-size: 12px;

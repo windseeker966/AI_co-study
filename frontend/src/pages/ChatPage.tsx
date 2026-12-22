@@ -29,12 +29,14 @@ import type {
   Agent,
   Citation,
   Message,
+  MistakeInput,
   Session,
   StreamMeta,
 } from '../api'
 import { Icon } from '../components/Icon'
 import { Markdown } from '../components/Markdown'
 import { ConfirmDialog, Dialog } from '../components/Dialog'
+import { MistakeFormDialog } from '../components/MistakeFormDialog'
 import { useToast } from '../components/Toast'
 import {
   Badge,
@@ -107,6 +109,7 @@ export function ChatPage() {
   const [agentId, setAgentId] = useState<string>('')
   const [retrieval, setRetrieval] = useState(true)
   const [docCount, setDocCount] = useState(0)
+  const [mistakeInitial, setMistakeInitial] = useState<MistakeInput | null>(null)
 
   const [citationView, setCitationView] = useState<{
     citations: Citation[]
@@ -501,6 +504,17 @@ export function ChatPage() {
     }
   }
 
+  /* 从助手回答加入错题：题干取上一条提问，标准答案预填回答内容，供用户修改 */
+  function openMistakeFromAnswer(answer: Message, question?: Message) {
+    const asked = question?.role === 'user' ? question : undefined
+    setMistakeInitial({
+      question_text: asked?.content ?? '',
+      right_answer: answer.content ?? '',
+      question_image: asked?.image_file ?? null,
+      source_msg_id: answer.msg_id,
+    })
+  }
+
   function stopGenerating() {
     abortRef.current?.abort()
   }
@@ -841,10 +855,15 @@ export function ChatPage() {
             </div>
           ) : (
             <>
-              {messages.map((message) => (
+              {messages.map((message, index) => (
                 <MessageBubble
                   key={message.msg_id}
                   message={message}
+                  onAddMistake={
+                    message.role === 'assistant'
+                      ? () => openMistakeFromAnswer(message, messages[index - 1])
+                      : undefined
+                  }
                   onCitation={(ref) => {
                     if (!message.citations?.length) return
                     setCitationView({
@@ -1239,6 +1258,17 @@ export function ChatPage() {
           </div>
         )}
       </Dialog>
+
+      <MistakeFormDialog
+        open={Boolean(mistakeInitial)}
+        initial={mistakeInitial ?? undefined}
+        sourceLabel="来自对话回答：题干取自上一条提问，标准答案预填为本条回答，可按需修改。"
+        onClose={() => setMistakeInitial(null)}
+        onSaved={(_mistake, action) => {
+          setMistakeInitial(null)
+          toast.show(action === 'merged' ? '已合并到已有错题' : '已加入错题本')
+        }}
+      />
     </div>
   )
 }
@@ -1246,9 +1276,11 @@ export function ChatPage() {
 function MessageBubble({
   message,
   onCitation,
+  onAddMistake,
 }: {
   message: Message
   onCitation?: (ref: number) => void
+  onAddMistake?: () => void
 }) {
   if (message.role === 'user') {
     return (
@@ -1277,6 +1309,14 @@ function MessageBubble({
       <Markdown>{message.content}</Markdown>
       {message.citations && message.citations.length > 0 && (
         <CitationLine citations={message.citations} onCitation={onCitation} />
+      )}
+      {onAddMistake && (
+        <div className="msg__actions">
+          <button type="button" className="text-button" onClick={onAddMistake}>
+            <Icon name="plus" size={14} />
+            加入错题
+          </button>
+        </div>
       )}
     </div>
   )

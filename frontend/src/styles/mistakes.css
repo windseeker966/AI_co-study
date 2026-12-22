@@ -252,3 +252,13 @@ dialog.dialog.dialog--wide {
     grid-template-columns: 1fr;
   }
 }
+
+.redo-image {
+  display: block;
+  max-width: 100%;
+  max-height: 220px;
+  object-fit: contain;
+  border: 1px solid var(--border-soft);
+  border-radius: 6px;
+  background: var(--surface);
+}
