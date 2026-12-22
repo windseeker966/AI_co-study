@@ -26,6 +26,7 @@ class MistakeCreate(BaseModel):
 
 
 class MistakePatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     question_text: str | None = Field(default=None, min_length=1, max_length=2000)
     stu_answer: str | None = None
     right_answer: str | None = None

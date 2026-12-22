@@ -197,3 +197,12 @@ def test_correction_remark_rejects_blank(client):
         assert result.status_code == 422, remark
     ok = client.patch(url, json={"is_correct": True, "remark": " 判分有误 "})
     assert ok.status_code == 200 and ok.json()["remark"] == "判分有误"
+
+
+def test_mistake_patch_rejects_unknown_fields(client):
+    wid = client.post("/api/mistakes", json={"question_text": "2+2=?"}).json()[
+        "wrong_id"
+    ]
+    result = client.patch(f"/api/mistakes/{wid}", json={"foo": 1})
+    assert result.status_code == 422
+    assert result.json()["code"] == "E_VALIDATION"
