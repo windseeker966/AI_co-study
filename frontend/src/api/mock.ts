@@ -1205,3 +1205,11 @@ export function currentModelStatus(): 'ok' | 'degraded' | 'offline' {
   return 'ok'
 }
 
+export async function getHealth(): Promise<{
+  status: string
+  model_status?: 'ok' | 'degraded' | 'offline'
+}> {
+  await wait(40)
+  return { status: 'ok', model_status: currentModelStatus() }
+}
+

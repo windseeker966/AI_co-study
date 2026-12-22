@@ -15,6 +15,7 @@ import {
   errorMessage,
   fileUrl,
   isAbortError,
+  isModelConfigError,
   listAgents,
   listDocuments,
   listMessages,
@@ -447,9 +448,11 @@ export function ChatPage() {
         setAttachment(sentAttachment)
         setVoice(sentVoice)
         setComposerError(
-          error instanceof ApiError && error.status === 502
-            ? '模型服务暂时不可用，本轮未生成回答，可重试'
-            : '本轮未生成回答，可重试',
+          error instanceof ApiError && isModelConfigError(error)
+            ? `模型服务未配置：${error.message}，请先在 backend/.env 中完成配置后重试`
+            : error instanceof ApiError && error.status === 502
+              ? '模型服务暂时不可用，本轮未生成回答，可重试'
+              : '本轮未生成回答，可重试',
         )
         setAnnouncement('回答生成失败')
         await reloadMessages(session.session_id).catch(() => undefined)

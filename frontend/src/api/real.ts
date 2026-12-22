@@ -357,3 +357,10 @@ export function fileUrl(fileId: string): string {
 export function currentModelStatus(): 'ok' | 'degraded' | 'offline' {
   return 'ok'
 }
+
+export function getHealth(): Promise<{
+  status: string
+  model_status?: 'ok' | 'degraded' | 'offline'
+}> {
+  return request('/health')
+}

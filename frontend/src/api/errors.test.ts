@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ApiError, errorMessage, isAbortError, isOfflineError } from './errors'
+import { ApiError, errorMessage, isAbortError, isModelConfigError, isOfflineError } from './errors'
 
 describe('ApiError', () => {
   it('携带错误码、文案与 HTTP 状态码', () => {
@@ -52,5 +52,13 @@ describe('isOfflineError', () => {
 
   it('非 ApiError 不视为离线', () => {
     expect(isOfflineError(new Error('x'))).toBe(false)
+  })
+})
+
+describe('isModelConfigError', () => {
+  it('只识别模型未配置错误码', () => {
+    expect(isModelConfigError(new ApiError('E_MODEL_CONFIG', '请配置对话模型或本地代理', 502))).toBe(true)
+    expect(isModelConfigError(new ApiError('E_MODEL_ERROR', '模型服务暂时不可用', 502))).toBe(false)
+    expect(isModelConfigError(new Error('x'))).toBe(false)
   })
 })

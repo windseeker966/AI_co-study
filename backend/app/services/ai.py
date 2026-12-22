@@ -23,9 +23,9 @@ def model_config():
     if settings.proxy_url:
         settings = settings.model_copy(update={"model_base_url": settings.proxy_url})
     if not settings.model_base_url or not settings.model_name:
-        fail("E_MODEL_ERROR", "请配置对话模型或本地代理", 502)
+        fail("E_MODEL_CONFIG", "请配置对话模型或本地代理", 502)
     if not settings.proxy_url and not settings.model_api_key:
-        fail("E_MODEL_ERROR", "请配置模型 API 密钥或本地代理", 502)
+        fail("E_MODEL_CONFIG", "请配置模型 API 密钥或本地代理", 502)
     return settings
 
 

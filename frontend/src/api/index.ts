@@ -61,6 +61,7 @@ export const deleteTask = api.deleteTask
 
 export const fileUrl = api.fileUrl
 export const currentModelStatus = api.currentModelStatus
+export const getHealth = api.getHealth
 
-export { ApiError, errorMessage, isAbortError } from './errors'
+export { ApiError, errorMessage, isAbortError, isModelConfigError } from './errors'
 export type * from './types'

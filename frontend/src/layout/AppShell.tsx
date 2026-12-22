@@ -5,7 +5,7 @@ import { ConfirmDialog, Dialog } from '../components/Dialog'
 import { Button } from '../components/ui'
 import { PageMetaProvider, usePageMeta, type PageMeta } from './pageMeta'
 import { UnsavedProvider, useUnsavedCheck } from './unsaved'
-import { currentModelStatus } from '../api'
+import { currentModelStatus, getHealth } from '../api'
 
 interface NavEntry {
   path: string
@@ -51,7 +51,23 @@ function Shell() {
   const [helpOpen, setHelpOpen] = useState(false)
   const [leaveOpen, setLeaveOpen] = useState(false)
   const [pendingPath, setPendingPath] = useState('/chat')
-  const modelStatus = currentModelStatus()
+  const [modelStatus, setModelStatus] = useState<'ok' | 'degraded' | 'offline'>(() =>
+    currentModelStatus(),
+  )
+
+  useEffect(() => {
+    let cancelled = false
+    getHealth()
+      .then((health) => {
+        if (!cancelled && health.model_status) setModelStatus(health.model_status)
+      })
+      .catch(() => {
+        if (!cancelled) setModelStatus('offline')
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   useEffect(() => {
     const next = NAV.find((item) => location.pathname.startsWith(item.path))
@@ -152,7 +168,13 @@ function Shell() {
                       ? ' model-status--offline'
                       : ''
                 }`}
-                title={modelStatus === 'ok' ? '模型服务正常' : '模型服务异常，部分功能降级'}
+                title={
+                  modelStatus === 'ok'
+                    ? '模型服务正常'
+                    : modelStatus === 'degraded'
+                      ? '模型服务异常，部分功能降级'
+                      : '模型服务未配置或不可用'
+                }
               >
                 <span className="model-status__dot" aria-hidden="true" />
                 模型：{MODEL_LABEL[modelStatus]}

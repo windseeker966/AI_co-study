@@ -23,3 +23,7 @@ export function errorMessage(error: unknown, fallback = '操作失败，请稍�
 export function isOfflineError(error: unknown): boolean {
   return error instanceof ApiError && (error.status === 502 || error.status === 504)
 }
+
+export function isModelConfigError(error: unknown): boolean {
+  return error instanceof ApiError && error.code === 'E_MODEL_CONFIG'
+}
