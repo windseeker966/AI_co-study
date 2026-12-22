@@ -42,6 +42,7 @@ class Attempt(BaseModel):
 
 
 class Correction(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
     is_correct: bool
     remark: str = Field(min_length=1, max_length=200)
 

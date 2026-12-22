@@ -184,3 +184,16 @@ def test_delete_agent_keeps_history_but_unlinks_agent(client):
             "SELECT agent_id,content FROM chat_message WHERE msg_id='msg_hist_1'"
         ).fetchone()
     assert tuple(row) == (None, "旧回答")
+
+
+def test_correction_remark_rejects_blank(client):
+    wid = client.post(
+        "/api/mistakes", json={"question_text": "1+1=?", "right_answer": "2"}
+    ).json()["wrong_id"]
+    client.post(f"/api/mistakes/{wid}/attempts", json={"stu_answer": "3"})
+    url = f"/api/mistakes/{wid}/attempts/latest"
+    for remark in ("", "  ", "\n"):
+        result = client.patch(url, json={"is_correct": True, "remark": remark})
+        assert result.status_code == 422, remark
+    ok = client.patch(url, json={"is_correct": True, "remark": " 判分有误 "})
+    assert ok.status_code == 200 and ok.json()["remark"] == "判分有误"

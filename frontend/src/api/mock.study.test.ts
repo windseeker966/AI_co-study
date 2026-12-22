@@ -160,21 +160,29 @@ describe('correctLatestAttempt 人工修正', () => {
     expect(attempts[attempts.length - 1]).toMatchObject({ is_correct: true, remark: '其实写对了' })
   })
 
-  it('改判为错误：状态“未掌握”，明天复习；备注为空时存为 null', async () => {
-    const result = await settle(correctLatestAttempt('wrg_0001', false, ''))
+  it('改判为错误：状态“未掌握”，明天复习；备注去除首尾空白后保存', async () => {
+    const result = await settle(correctLatestAttempt('wrg_0001', false, '  步骤漏写  '))
     expect(result).toMatchObject({ is_correct: false, master_state: 'unmastered', next_review: '2025-06-11' })
     const attempts = mistake('wrg_0001').attempts!
-    expect(attempts[attempts.length - 1].remark).toBeNull()
+    expect(attempts[attempts.length - 1].remark).toBe('步骤漏写')
+  })
+
+  it('修正说明为空或仅空白时报 422', async () => {
+    for (const remark of ['', '  ']) {
+      await expect(settle(correctLatestAttempt('wrg_0001', true, remark))).rejects.toMatchObject({
+        status: 422,
+      })
+    }
   })
 
   it('没有作答记录时也能更新掌握状态', async () => {
     // wrg_0101 起没有作答记录
     expect(mistake('wrg_0101').attempts).toEqual([])
-    await expect(settle(correctLatestAttempt('wrg_0101', true, ''))).resolves.toMatchObject({ master_state: 'vague' })
+    await expect(settle(correctLatestAttempt('wrg_0101', true, '人工复核'))).resolves.toMatchObject({ master_state: 'vague' })
   })
 
   it('错题不存在时报 404', async () => {
-    await expect(settle(correctLatestAttempt('nope', true, ''))).rejects.toMatchObject({ status: 404 })
+    await expect(settle(correctLatestAttempt('nope', true, '人工复核'))).rejects.toMatchObject({ status: 404 })
   })
 })
 

@@ -886,6 +886,10 @@ export async function correctLatestAttempt(
   remark: string,
 ): Promise<GradingResult> {
   await wait(500)
+  remark = remark.trim()
+  if (!remark || remark.length > 200) {
+    throw new ApiError('E_VALIDATION', '修正说明需为 1 至 200 字', 422)
+  }
   const mistake = db().mistakes.find((item) => item.wrong_id === wrongId)
   if (!mistake) throw new ApiError('E_NOT_FOUND', '错题不存在或已被移除', 404)
   const attempts = mistake.attempts ?? []

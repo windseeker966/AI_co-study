@@ -22,7 +22,9 @@ import { useToast } from '../components/Toast'
 import {
   Badge,
   Button,
+  CharCount,
   EmptyState,
+  Field,
   InlineError,
   Pagination,
   Select,
@@ -98,6 +100,7 @@ export function MistakesPage() {
   const [correctOpen, setCorrectOpen] = useState(false)
   const [correctValue, setCorrectValue] = useState(true)
   const [correctRemark, setCorrectRemark] = useState('')
+  const [remarkTouched, setRemarkTouched] = useState(false)
   const [correcting, setCorrecting] = useState(false)
 
   const gradingRef = useRef<GradingResult | null>(null)
@@ -288,8 +291,14 @@ export function MistakesPage() {
     selectMistake(next.wrong_id)
   }
 
+  const remarkError = correctRemark.trim() ? '' : '请填写修正说明'
+
   async function submitCorrection() {
     if (!selected || !grading) return
+    if (remarkError) {
+      setRemarkTouched(true)
+      return
+    }
     setCorrecting(true)
     try {
       const result = await correctLatestAttempt(
@@ -676,6 +685,7 @@ export function MistakesPage() {
                             onClick={() => {
                               setCorrectValue(grading.is_correct)
                               setCorrectRemark('')
+                              setRemarkTouched(false)
                               setCorrectOpen(true)
                             }}
                           >
@@ -755,14 +765,23 @@ export function MistakesPage() {
               本次作答错误
             </label>
           </div>
-          <Textarea
-            value={correctRemark}
-            onChange={(event) => setCorrectRemark(event.target.value)}
-            placeholder="修正说明（可选，不超过 200 字）"
-            rows={3}
-            maxLength={200}
-            aria-label="修正说明"
-          />
+          <Field
+            label="修正说明（必填）"
+            htmlFor="correct-remark"
+            error={remarkTouched ? remarkError : ''}
+            aside={<CharCount value={correctRemark.trim().length} max={200} />}
+          >
+            <Textarea
+              id="correct-remark"
+              value={correctRemark}
+              onChange={(event) => setCorrectRemark(event.target.value)}
+              onBlur={() => setRemarkTouched(true)}
+              placeholder="说明判分有误的原因，1 至 200 字"
+              rows={3}
+              maxLength={200}
+              invalid={remarkTouched && Boolean(remarkError)}
+            />
+          </Field>
         </div>
       </Dialog>
     </div>
