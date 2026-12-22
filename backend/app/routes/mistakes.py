@@ -406,23 +406,21 @@ def attempt(wrong_id: str, body: Attempt):
 
 def grade(db, wid, wrong, explanation):
     days = [1, 2, 4, 7, 15, 30]
-    daily = db.execute(
-        "SELECT date(answered_at) day,MAX(is_correct) best FROM effective_answers WHERE wrong_id=? GROUP BY date(answered_at) ORDER BY day DESC",
+    answers = db.execute(
+        "SELECT answer_id,date(answered_at) day,is_correct FROM effective_answers WHERE wrong_id=? ORDER BY answer_id DESC",
         (wid,),
     ).fetchall()
-    review_count = len(daily)
+    # 从最近一次作答向前统计连续答对次数（包含人工修正后的有效结果）
     streak = 0
-    for row in daily:
-        if not row["best"]:
+    for row in answers:
+        if not row["is_correct"]:
             break
         streak += 1
-    latest = db.execute(
-        "SELECT answer_id,is_correct FROM effective_answers WHERE wrong_id=? ORDER BY answer_id DESC LIMIT 1",
-        (wid,),
-    ).fetchone()
+    review_count = streak
+    latest = answers[0]
     state = "mastered" if streak >= 3 else "vague" if streak else "unmastered"
-    interval = days[min(max(review_count - 1, 0), len(days) - 1)] if streak else 1
-    review = date.fromisoformat(daily[0]["day"]) + timedelta(days=interval)
+    interval = days[min(max(streak - 1, 0), len(days) - 1)] if streak else 1
+    review = date.fromisoformat(latest["day"]) + timedelta(days=interval)
     db.execute(
         "UPDATE wrong_question SET master_state=?,review_count=?,next_review=?,updated_at=datetime('now','localtime') WHERE wrong_id=?",
         (state, review_count, str(review), wid),
