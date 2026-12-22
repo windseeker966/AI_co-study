@@ -166,5 +166,7 @@ def test_profile_correct(client):
     assert client.get("/api/profile/report").json()["study_time"] == 2
     assert client.get("/api/profile/mastery").json()["items"][0]["answer_count"] == 1
     assert client.delete("/api/profile/data").status_code == 204
+    assert client.get("/api/profile").json()["enabled"] is False
+    client.put("/api/profile/switch", json={"enabled": True})
     assert client.get("/api/profile/report").json()["accuracy"] == 0
     assert client.get("/api/mistakes/statistics").json()["accuracy"] == 1

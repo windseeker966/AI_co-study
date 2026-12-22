@@ -286,4 +286,10 @@ def clear_profile_data() -> Response:
                summary = NULL, suggestion = NULL WHERE stu_id = ?""",
             (get_student_id(),),
         )
+        # 清除画像即撤回采集授权：同时关闭开关，避免清除后在用户不知情时继续采集
+        connection.execute(
+            """UPDATE learning_profile SET portrait_switch = 0, switch_time = ?
+               WHERE stu_id = ? AND portrait_switch != 0""",
+            (now(), get_student_id()),
+        )
     return Response(status_code=204)

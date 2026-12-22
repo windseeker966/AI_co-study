@@ -121,10 +121,10 @@ export function ProfilePage() {
     try {
       await clearProfile()
       setClearOpen(false)
-      setOverview({ enabled: false, switch_time: null })
       setReport(null)
       setMastery([])
-      toast.show('画像与掌握度记录已清除')
+      toast.show('画像与掌握度记录已清除，画像采集已关闭')
+      await load()
     } catch (exception) {
       toast.show(errorMessage(exception))
     } finally {
@@ -392,7 +392,7 @@ export function ProfilePage() {
         onClose={() => setClearOpen(false)}
         onConfirm={() => void confirmClear()}
       >
-        此操作会删除画像、知识点掌握度与全部行为记录，且不可撤销。会话、错题、学习计划与知识库不受影响。
+        此操作会删除画像、知识点掌握度与全部行为记录，且不可撤销，同时关闭画像采集；需要时可重新开启。会话、错题、学习计划与知识库不受影响。
       </ConfirmDialog>
     </div>
   )
