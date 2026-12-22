@@ -166,6 +166,8 @@ export interface ProfileReport {
   weak_subject: string
   study_time: number
   accuracy: number
+  /** 作答样本数：同一道错题同一天的多次作答合并为 1 个样本 */
+  samples?: number
   weak_points: WeakPoint[]
   suggestion: string
   generated_at: string

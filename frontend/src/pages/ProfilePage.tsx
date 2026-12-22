@@ -139,8 +139,9 @@ export function ProfilePage() {
   }
 
   const enabled = Boolean(overview?.enabled)
-  const totalAnswers = mastery.reduce((sum, row) => sum + row.answer_count, 0)
-  const hasData = Boolean(report && (report.overall_mastery > 0 || mastery.length > 0))
+  const answered = mastery.some((row) => row.answer_count > 0)
+  const samples = report?.samples ?? mastery.reduce((sum, row) => sum + row.answer_count, 0)
+  const hasData = Boolean(report && (answered || samples > 0 || report.overall_mastery > 0))
 
   if (loading && !overview) {
     return (
@@ -253,7 +254,7 @@ export function ProfilePage() {
                 <StatCard
                   label="正确率"
                   value={percent(report?.accuracy ?? 0)}
-                  caption={`共 ${totalAnswers} 次作答`}
+                  caption={`共 ${samples} 个作答样本（同题同日合并）`}
                 />
                 <StatCard
                   label="薄弱知识点"
