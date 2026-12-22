@@ -46,7 +46,12 @@ export function normalizeMath(source: string): string {
     .replace(/(`+)([^`]*?)\1/g, (match) => hold(match))
 
   text = text
-    .replace(/\\\[([\s\S]*?)\\\]/g, (_, body: string) => `\n$$\n${body.trim()}\n$$\n`)
+    // 独占一行的 \[ ... \] 作为块级公式，行内出现的 \[ ... \] 转为行内公式以免打断列表
+    .replace(
+      /^[ \t]*\\\[([\s\S]*?)\\\][ \t]*$/gm,
+      (_, body: string) => `\n$$\n${body.trim()}\n$$\n`,
+    )
+    .replace(/\\\[([\s\S]*?)\\\]/g, (_, body: string) => `$${body.trim()}$`)
     .replace(/\\\(([\s\S]*?)\\\)/g, (_, body: string) => `$${body.trim()}$`)
 
   // 还原占位符（嵌套占位符只需按逆序还原一次）

@@ -22,4 +22,22 @@ describe('ExplanationBody', () => {
     expect(container.querySelectorAll('strong')).toHaveLength(2)
     expect(container.textContent).not.toContain('**')
   })
+
+  it('渲染真实模型返回的多级标题、列表与行内/块级公式', () => {
+    const text = [
+      '### 1. 计算极限\\(\\lim_{x\\to 0}\\frac{1}{x}(\\frac{1}{\\sin x}-\\frac{1}{\\tan x})\\)',
+      '#### 依据与思路',
+      '这个极限涉及到三角函数的极限，需要利用三角函数的性质和等价无穷小来化简表达式。',
+      '#### 步骤',
+      '1. **化简表达式**: \\[ \\frac{1}{x}\\left(\\frac{1}{\\sin x} - \\frac{1}{\\tan x}\\right) = \\frac{1}{x}\\left(\\frac{1-\\cos x}{\\sin x}\\right) \\]',
+      '2. **化简分子**: \\(\\frac{1-\\cos x}{x\\sin x}\\)',
+    ].join('\n')
+    const { container } = render(<ExplanationBody text={text} />)
+
+    expect(container.querySelector('h3')).toHaveTextContent('1. 计算极限')
+    expect(container.querySelectorAll('h4')).toHaveLength(2)
+    expect(container.querySelectorAll('.katex').length).toBeGreaterThanOrEqual(3)
+    expect(container.textContent).not.toContain('###')
+    expect(container.textContent).not.toContain('\\(')
+  })
 })
