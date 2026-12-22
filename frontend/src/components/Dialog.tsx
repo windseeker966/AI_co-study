@@ -9,9 +9,10 @@ interface DialogProps {
   children?: ReactNode
   footer?: ReactNode
   labelledBy?: string
+  className?: string
 }
 
-export function Dialog({ open, title, onClose, children, footer }: DialogProps) {
+export function Dialog({ open, title, onClose, children, footer, className }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
@@ -33,7 +34,7 @@ export function Dialog({ open, title, onClose, children, footer }: DialogProps) 
   }, [onClose])
 
   return (
-    <dialog ref={ref} className="dialog" onClose={onClose}>
+    <dialog ref={ref} className={className ? `dialog ${className}` : 'dialog'} onClose={onClose}>
       <div className="dialog__header">
         <div className="dialog__title">{title}</div>
         <button type="button" className="icon-button" onClick={onClose} aria-label="关闭">

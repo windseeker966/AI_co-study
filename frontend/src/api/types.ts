@@ -202,10 +202,11 @@ export interface Mistake {
   wrong_id: string
   question_text: string
   question_image: string | null
+  stu_answer?: string | null
   right_answer: string | null
   kp_ids: number[]
   kp_names?: string[]
-  err_reason: string
+  err_reason: string | null
   difficulty: Difficulty
   master_state: MasterState
   review_count: number
@@ -226,6 +227,19 @@ export interface KnowledgePointPage {
   total: number
   page: number
   page_size: number
+}
+
+export type ErrReason = '概念不清' | '计算失误' | '审题错误' | '其他'
+
+export interface MistakeInput {
+  question_text: string
+  stu_answer?: string | null
+  right_answer?: string | null
+  err_reason?: ErrReason | null
+  difficulty?: Difficulty
+  kp_ids?: number[]
+  question_image?: string | null
+  source_msg_id?: string | null
 }
 
 export interface MistakePage {

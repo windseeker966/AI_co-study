@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   correctLatestAttempt,
+  deleteMistake,
   errorMessage,
   getMistake,
   getMistakeStats,
@@ -19,7 +20,8 @@ import type {
   MistakeStats,
 } from '../api'
 import { Icon } from '../components/Icon'
-import { Dialog } from '../components/Dialog'
+import { ConfirmDialog, Dialog } from '../components/Dialog'
+import { MistakeFormDialog } from '../components/MistakeFormDialog'
 import { useToast } from '../components/Toast'
 import {
   Badge,
@@ -107,6 +109,10 @@ export function MistakesPage() {
   const [correctRemark, setCorrectRemark] = useState('')
   const [remarkTouched, setRemarkTouched] = useState(false)
   const [correcting, setCorrecting] = useState(false)
+
+  const [editOpen, setEditOpen] = useState(false)
+  const [deleteOpen, setDeleteOpen] = useState(false)
+  const [deleting, setDeleting] = useState(false)
 
   const gradingRef = useRef<GradingResult | null>(null)
   const autoSelected = useRef(false)
@@ -345,6 +351,27 @@ export function MistakesPage() {
       toast.show(errorMessage(error))
     } finally {
       setCorrecting(false)
+    }
+  }
+
+  function closePanel() {
+    setSelectedId(null)
+    navigate('/mistakes', { replace: true })
+  }
+
+  async function confirmDelete() {
+    if (!selected) return
+    setDeleting(true)
+    try {
+      await deleteMistake(selected.wrong_id)
+      setDeleteOpen(false)
+      closePanel()
+      await Promise.all([loadStats(), loadList()])
+      toast.show('错题已删除')
+    } catch (error) {
+      toast.show(errorMessage(error))
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -654,14 +681,28 @@ export function MistakesPage() {
             <aside className="card side-panel redo-panel" aria-label="重做面板">
               <div className="side-panel__header">
                 <span className="side-panel__title">重做</span>
+                <Button
+                  variant="text"
+                  size="sm"
+                  onClick={() => setEditOpen(true)}
+                  disabled={!selected || submitting}
+                >
+                  编辑
+                </Button>
+                <Button
+                  variant="text"
+                  size="sm"
+                  className="text-button--danger"
+                  onClick={() => setDeleteOpen(true)}
+                  disabled={!selected || submitting}
+                >
+                  删除
+                </Button>
                 <button
                   type="button"
                   className="icon-button"
                   aria-label="关闭重做面板"
-                  onClick={() => {
-                    setSelectedId(null)
-                    navigate('/mistakes', { replace: true })
-                  }}
+                  onClick={closePanel}
                 >
                   <Icon name="close" size={16} />
                 </button>
@@ -780,14 +821,36 @@ export function MistakesPage() {
               type="button"
               className="side-panel-backdrop"
               aria-label="关闭重做面板"
-              onClick={() => {
-                setSelectedId(null)
-                navigate('/mistakes', { replace: true })
-              }}
+              onClick={closePanel}
             />
           </>
         )}
       </div>
+
+      <MistakeFormDialog
+        open={editOpen}
+        mistake={selected}
+        onClose={() => setEditOpen(false)}
+        onSaved={(updated) => {
+          setEditOpen(false)
+          setSelected((current) => (current ? { ...current, ...updated } : updated))
+          setPanelVersion((value) => value + 1)
+          void Promise.all([loadStats(), loadList(), loadPoints()])
+          toast.show('错题已保存')
+        }}
+      />
+
+      <ConfirmDialog
+        open={deleteOpen}
+        title="删除错题"
+        danger
+        confirmText="删除"
+        loading={deleting}
+        onClose={() => setDeleteOpen(false)}
+        onConfirm={() => void confirmDelete()}
+      >
+        删除后，这道错题及其作答与修正记录会一并移除，且无法恢复；知识点保留。
+      </ConfirmDialog>
 
       <Dialog
         open={correctOpen}

@@ -45,6 +45,9 @@ export const getMistake = api.getMistake
 export const listKnowledgePoints = api.listKnowledgePoints
 export const createKnowledgePoint = api.createKnowledgePoint
 export const getMistakeStats = api.getMistakeStats
+export const createMistake = api.createMistake
+export const updateMistake = api.updateMistake
+export const deleteMistake = api.deleteMistake
 export const submitAttempt = api.submitAttempt
 export const correctLatestAttempt = api.correctLatestAttempt
 

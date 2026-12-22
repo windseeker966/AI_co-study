@@ -13,6 +13,7 @@ import type {
   MasteryPage,
   MessagePage,
   Mistake,
+  MistakeInput,
   MistakePage,
   MistakeStats,
   PlanDetail,
@@ -264,6 +265,23 @@ export function createKnowledgePoint(input: {
 
 export function getMistake(wrongId: string): Promise<Mistake> {
   return request(`/mistakes/${wrongId}`)
+}
+
+export function createMistake(
+  input: MistakeInput & { on_duplicate?: 'reject' | 'merge' | 'create' },
+): Promise<Mistake> {
+  return request('/mistakes', { method: 'POST', body: JSON.stringify(input) })
+}
+
+export function updateMistake(
+  wrongId: string,
+  patch: Partial<Omit<MistakeInput, 'source_msg_id'>>,
+): Promise<Mistake> {
+  return request(`/mistakes/${wrongId}`, { method: 'PATCH', body: JSON.stringify(patch) })
+}
+
+export function deleteMistake(wrongId: string): Promise<void> {
+  return request(`/mistakes/${wrongId}`, { method: 'DELETE' })
 }
 
 export function getMistakeStats(): Promise<MistakeStats> {

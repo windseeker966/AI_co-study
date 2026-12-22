@@ -16,6 +16,7 @@ import type {
   KnowledgePoint,
   KnowledgePointPage,
   Mistake,
+  MistakeInput,
   MistakePage,
   MistakeStats,
   PlanDetail,
@@ -853,6 +854,111 @@ export async function getMistake(wrongId: string): Promise<Mistake> {
   const item = db().mistakes.find((mistake) => mistake.wrong_id === wrongId)
   if (!item) throw new ApiError('E_NOT_FOUND', '错题不存在或已被移除', 404)
   return item
+}
+
+function normalizedQuestion(text: string): string {
+  return text
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[\s。，、！？；：,!?;]/g, '')
+}
+
+function checkMistakeFields(input: Partial<MistakeInput>) {
+  if (input.question_text !== undefined && !input.question_text?.trim()) {
+    throw new ApiError('E_VALIDATION', '题干不能为空', 422)
+  }
+  if ((input.question_text?.length ?? 0) > 2000) {
+    throw new ApiError('E_VALIDATION', '题干不能超过 2000 字', 422)
+  }
+  if ((input.kp_ids?.length ?? 0) > 5) {
+    throw new ApiError('E_VALIDATION', '知识点最多选择5个', 422)
+  }
+  const points = knowledgePoints()
+  for (const kpId of input.kp_ids ?? []) {
+    if (!points.some((point) => point.kp_id === kpId)) {
+      throw new ApiError('E_NOT_FOUND', '知识点不存在', 404)
+    }
+  }
+}
+
+function pointNames(kpIds: number[]): string[] {
+  const points = knowledgePoints()
+  return kpIds.map((id) => points.find((point) => point.kp_id === id)?.kp_name ?? `知识点 ${id}`)
+}
+
+export async function createMistake(
+  input: MistakeInput & { on_duplicate?: 'reject' | 'merge' | 'create' },
+): Promise<Mistake> {
+  await wait(300)
+  checkMistakeFields(input)
+  const state = db()
+  const kpIds = Array.from(new Set(input.kp_ids ?? []))
+  const key = normalizedQuestion(input.question_text)
+  const duplicate = state.mistakes.find(
+    (item) =>
+      normalizedQuestion(item.question_text) === key &&
+      item.kp_ids.some((id) => kpIds.includes(id)),
+  )
+  const mode = input.on_duplicate ?? 'reject'
+  if (duplicate && mode === 'reject') throw new ApiError('E_CONFLICT', '相同题目已收录', 400)
+  if (duplicate && mode === 'merge') {
+    const merged = Array.from(new Set([...duplicate.kp_ids, ...kpIds]))
+    if (merged.length > 5) throw new ApiError('E_VALIDATION', '知识点最多选择5个', 422)
+    duplicate.kp_ids = merged
+    duplicate.kp_names = pointNames(merged)
+    duplicate.stu_answer = duplicate.stu_answer ?? input.stu_answer ?? null
+    duplicate.right_answer = duplicate.right_answer ?? input.right_answer ?? null
+    duplicate.err_reason = duplicate.err_reason ?? input.err_reason ?? null
+    save()
+    return duplicate
+  }
+  const mistake: Mistake = {
+    wrong_id: uid('wrg'),
+    question_text: input.question_text,
+    question_image: input.question_image ?? null,
+    stu_answer: input.stu_answer ?? null,
+    right_answer: input.right_answer ?? null,
+    kp_ids: kpIds,
+    kp_names: pointNames(kpIds),
+    err_reason: input.err_reason ?? null,
+    difficulty: input.difficulty ?? 2,
+    master_state: 'unmastered',
+    review_count: 0,
+    next_review: addDays(todayStr(), 1),
+    source_msg_id: input.source_msg_id ?? null,
+    created_at: localDateTime(),
+    attempts: [],
+  }
+  state.mistakes.unshift(mistake)
+  save()
+  return mistake
+}
+
+export async function updateMistake(
+  wrongId: string,
+  patch: Partial<Omit<MistakeInput, 'source_msg_id'>>,
+): Promise<Mistake> {
+  await wait(250)
+  const mistake = db().mistakes.find((item) => item.wrong_id === wrongId)
+  if (!mistake) throw new ApiError('E_NOT_FOUND', '错题不存在或已被移除', 404)
+  checkMistakeFields(patch)
+  const { kp_ids: kpIds, ...rest } = patch
+  Object.assign(mistake, rest)
+  if (kpIds) {
+    mistake.kp_ids = Array.from(new Set(kpIds))
+    mistake.kp_names = pointNames(mistake.kp_ids)
+  }
+  save()
+  return mistake
+}
+
+export async function deleteMistake(wrongId: string): Promise<void> {
+  await wait(200)
+  const state = db()
+  const index = state.mistakes.findIndex((item) => item.wrong_id === wrongId)
+  if (index < 0) throw new ApiError('E_NOT_FOUND', '错题不存在或已被移除', 404)
+  state.mistakes.splice(index, 1)
+  save()
 }
 
 export async function getMistakeStats(): Promise<MistakeStats> {
