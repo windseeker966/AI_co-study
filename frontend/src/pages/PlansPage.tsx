@@ -106,6 +106,11 @@ function applyTaskState(plan: PlanDetail, taskId: string, state: TaskState): Pla
   }
 }
 
+/** 阶段名已以“阶段”结尾（如手工计划的“默认阶段”）时不再重复拼接 */
+export function phaseTitle(name: string): string {
+  return name.endsWith('阶段') ? name : `${name}阶段`
+}
+
 export function PlansPage() {
   const navigate = useNavigate()
   const toast = useToast()
@@ -525,7 +530,7 @@ export function PlansPage() {
                 {activePhase ? (
                   <>
                     <div className="phase-head">
-                      {activePhase.phase_name}阶段 · {formatShortDate(activePhase.start_date)} 至{' '}
+                      {phaseTitle(activePhase.phase_name)} · {formatShortDate(activePhase.start_date)} 至{' '}
                       {formatShortDate(activePhase.end_date)}
                     </div>
                     <div className="task-list">
